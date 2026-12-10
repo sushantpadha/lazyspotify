@@ -52,7 +52,13 @@ type harness struct {
 
 func newHarness(t *testing.T, w, h int) *harness {
 	t.Helper()
-	dir := t.TempDir()
+	return newHarnessIn(t, t.TempDir(), w, h)
+}
+
+// newHarnessIn is newHarness with HOME and the config/state dirs under dir;
+// a second harness on the same dir is an app restart.
+func newHarnessIn(t *testing.T, dir string, w, h int) *harness {
+	t.Helper()
 	for env, sub := range map[string]string{
 		"HOME":                  "home",
 		"XDG_CONFIG_HOME":       "config",

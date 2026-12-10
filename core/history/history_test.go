@@ -25,10 +25,12 @@ func newTracker(t *testing.T, enabled bool, max int) (*Tracker, *clock) {
 	return tr, c
 }
 
-func meta(uri, ctx string, durSec int) models.PlayerEvent {
+func meta(uri, ctx string, durSec int) models.PlayerEvent { return metaAt(uri, ctx, durSec, 0) }
+
+func metaAt(uri, ctx string, durSec, posSec int) models.PlayerEvent {
 	return models.PlayerEvent{Type: models.EventTypeMetadata, Metadata: &models.MetadataEventData{
 		URI: uri, ContextURI: ctx, Name: "name " + uri, ArtistNames: []string{"artist"},
-		AlbumName: "album of " + uri, Duration: durSec * 1000,
+		AlbumName: "album of " + uri, Duration: durSec * 1000, Position: posSec * 1000,
 	}}
 }
 
@@ -104,6 +106,15 @@ func TestPlayCounting(t *testing.T) {
 		{"recorded once per play-through", []step{
 			ev(meta("t1", alb, 200)), ev(playing), wait(31), wait(60), wait(60),
 		}, []string{"t1"}},
+		{"metadata resent mid-play keeps the count", []step{
+			ev(meta("t1", alb, 200)), ev(playing), wait(20), ev(metaAt("t1", alb, 200, 20)), wait(15),
+		}, []string{"t1"}},
+		{"metadata resent after record doesn't double-record", []step{
+			ev(meta("t1", alb, 200)), ev(playing), wait(31), ev(metaAt("t1", alb, 200, 31)), wait(60),
+		}, []string{"t1"}},
+		{"same track restarted (repeat) is a new play-through", []step{
+			ev(meta("t1", alb, 200)), ev(playing), wait(31), ev(metaAt("t1", alb, 200, 4)), wait(31),
+		}, []string{"t1", "t1"}},
 		{"replay moves to top, both plays kept", []step{
 			ev(meta("t1", alb, 200)), ev(playing), wait(31),
 			ev(meta("t2", alb, 200)), wait(31),

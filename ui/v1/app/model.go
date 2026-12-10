@@ -15,6 +15,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/mediacenter"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
 
+	"github.com/dubeyKartikay/lazyspotify/core/history"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	coreplayer "github.com/dubeyKartikay/lazyspotify/core/player"
 	"github.com/dubeyKartikay/lazyspotify/core/ticker"
@@ -41,6 +42,7 @@ type Model struct {
 	help               help.Model
 	keys               common.AppKeyMap
 	requestHandlers    map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd
+	history            *history.Tracker
 }
 
 type mediaLoadedMsg struct {
@@ -108,6 +110,7 @@ func NewModel() *Model {
 		mediaCenter: mediacenter.NewModel(keys),
 		help:        newHelpModel(),
 		keys:        keys,
+		history:     newHistory(),
 	}
 	model.requestHandlers = map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd{
 		common.GetUserPlaylists:   model.handleGetUserPlaylists,
@@ -122,6 +125,8 @@ func NewModel() *Model {
 		common.GetArtistAlbums:    model.handleGetArtistAlbums,
 		common.GetAlbumTracks:     model.handleGetAlbumTracks,
 		common.PlayTrack:          model.handlePlayTrackRequest,
+		common.GetRecentTracks:    model.handleGetRecent,
+		common.GetRecentContexts:  model.handleGetRecent,
 	}
 	return model
 }

@@ -93,7 +93,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.mediaCenter.TickPlayer(m.playing)
 		return ticker.DoTickFast(), true
 	case ticker.TickMsg:
-		return m.mediaCenter.TickDisplay(), true
+		return tea.Batch(m.mediaCenter.TickDisplay(), m.playRecorded(m.history.Tick())), true
 	case ticker.TickMsgVolume:
 		m.mediaCenter.HideVolume()
 		return nil, true
@@ -128,7 +128,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 	case playerEventMsg:
 		m.applyPlayerEvent(msg.event)
 		m.updatePlayerStatus()
-		return m.waitForPlayerEvent(), true
+		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event))), true
 	case playerEventsClosedMsg:
 		logger.Log.Warn().Msg("player events stream closed")
 		return nil, true

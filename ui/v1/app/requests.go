@@ -210,6 +210,9 @@ func (m *Model) handlePlayTrackRequest(request common.MediaRequest) tea.Cmd {
 	m.playerReady = false
 	m.playing = false
 	m.mediaCenter.CloseLibrary()
+	if request.ContextName != "" {
+		m.history.SetContextName(request.ContextURI, request.ContextName)
+	}
 	return func() tea.Msg {
 		err := m.player.PlayTrack(context.Background(), request.EntityURI, request.ContextURI)
 		if err != nil {
