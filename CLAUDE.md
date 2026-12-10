@@ -1,0 +1,59 @@
+# lazyspotify (fork)
+
+Fork of `dubeyKartikay/lazyspotify` (Go, Bubble Tea v2 + lipgloss v2), driving its patched
+daemon `dubeyKartikay/go-librespot`. Target: Ubuntu 24.04/26.04, a handful of users.
+
+**Roadmap**: `.scratch/ROADMAP.md` holds the feature lanes, their order, per-lane status and
+the full feature backlog. Read it before starting any grill, spec, ticket or implement session,
+and update its status table when a lane changes phase.
+
+## Ground rules
+
+- **Two repos.** `app` = this repo, `daemon` = the go-librespot fork. Only the queue feature (C1) touches the daemon; its daemon work is done in that checkout and blocks the app-side ticket.
+- **Daemon before Web API.** Web API dev-mode quota is small and shared per developer account. The daemon already exposes (unused by the app today): `/player/add_to_queue`, `/player/repeat_context`, `/player/repeat_track`, `/player/output`, `/library/liked` (GET/POST), `/library/playlists`, `/library/playlists/add_tracks|remove_track|contains`, `/status`, `/events` (websocket).
+- **Hot files stay thin wiring**: `ui/v1/app/model.go`, `ui/v1/app/update.go`, `ui/v1/app/view.go`, `ui/v1/common/keys.go`, `ui/v1/mediapanel/model.go`. Logic goes in new packages. These are merge-conflict magnets when lanes run in parallel.
+- **Keys are pre-allocated** (table below). A feature binds only its own key.
+- **On-disk state goes through `core/state`** (A1). Every persisted file uses its `Load`/`Save`.
+- **Every ticket ships tests** at the fake-daemon / view-snapshot seam (A0) once it exists. `make build` and `go test ./...` pass before a ticket is done.
+- **Branches**: one per ticket, `t/<lane><NN>-<slug>`, built by a subagent in its own worktree and merged into the lane's integration branch `lane/<lane-slug>`. See the per-lane flow in the roadmap.
+
+### Key allocation (free in `common/keys.go`)
+
+| Key | Action | Feature |
+|---|---|---|
+| `a` | add selected item to queue | C1 |
+| `Q` | open queue overlay | C1 |
+| `r` | cycle repeat off → context → track | C2 |
+| `L` | like/unlike (current track, or selected) | C3 |
+| `+` | add to playlist | C4 |
+| `o` | output device picker | C5 |
+| `v` | toggle visualizer | B3 |
+| `y` | toggle lyrics | D4 |
+| `f` | filter current list | D3 |
+| `ctrl+l` | force redraw | D1 |
+
+## Test harness (A0) notes
+
+- App-level tests: `newHarness(t, w, h)` in `ui/v1/app/harness_test.go`. Use `h.Key`, `h.Emit`, `h.View`, `assertGolden`; regenerate goldens with `go test ./ui/v1/app/ -update` and read the diff before committing.
+- The harness runs cmds synchronously and drops every `tea.Tick`, so time never advances. Features that depend on elapsed time (history's 30 s rule, resume's 15 s save) need an injectable clock or must be driven by events, not wall time.
+- `fakedaemon.Reset()` after startup drops readiness-poll requests before asserting request sequences.
+- `utils.GetConfig()` and the logger load once from the real user dirs at package init. A feature with config keys that tests must vary needs a small config seam; don't rely on env vars.
+- `core/state`: the envelope version is fixed; version your own data inside it.
+
+## Orchestration notes
+
+- Ticket worktrees are created by the orchestrator with `git worktree add -b t/<...> .claude/worktrees/<...> lane/<slug>` and handed to subagents by path. The Agent tool's own `isolation: worktree` branches from `origin/main`, which lacks lane work.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live as local markdown files under `.scratch/<feature>/` (GitHub Issues are disabled on this fork). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default canonical labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

@@ -28,6 +28,11 @@ func NewPlayer(ctx context.Context) (*Player, error) {
 	}, nil
 }
 
+// NewWithLibrespot wraps an existing Librespot, e.g. one from librespot.Connect.
+func NewWithLibrespot(l *librespot.Librespot) *Player {
+	return &Player{librespot: l}
+}
+
 func (p *Player) AuthCodes() <-chan *models.DeviceAuth {
 	if p == nil || p.librespot == nil {
 		return nil
@@ -200,9 +205,10 @@ func (p *Player) Start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	err = l.Daemon.StartDaemon()
-	if err != nil {
-		return err
+	if l.HasDaemon() {
+		if err := l.Daemon.StartDaemon(); err != nil {
+			return err
+		}
 	}
 	l.Events.Start()
 	return nil
@@ -220,6 +226,9 @@ func (p *Player) WaitForDaemonFailure() error {
 	l, err := p.requireLibrespot()
 	if err != nil {
 		return err
+	}
+	if !l.HasDaemon() {
+		return nil
 	}
 	return <-l.Daemon.RestartFailErrorChannel
 }

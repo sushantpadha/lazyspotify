@@ -26,6 +26,11 @@ func NewSpotifyClient(ctx context.Context, auth *auth.Authenticator) (*SpotifyCl
 	return &SpotifyClient{client: client}, nil
 }
 
+// NewFromAPIClient wraps a prebuilt Web API client, e.g. one pointed at a test server.
+func NewFromAPIClient(c *spotify.Client) *SpotifyClient {
+	return &SpotifyClient{client: c}
+}
+
 func (s *SpotifyClient) GetUserID(ctx context.Context) (string, error) {
 	user, err := s.client.CurrentUser(ctx)
 	if err != nil {

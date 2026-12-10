@@ -54,7 +54,7 @@ func (d *DaemonManager) RestartDaemon() error {
 
 func (d *DaemonManager) StopDaemon() {
 	d.restartOnFailure = false
-	if d.daemonProcess.cmd.Process == nil {
+	if d.daemonProcess.cmd == nil || d.daemonProcess.cmd.Process == nil {
 		return
 	}
 	err := d.daemonProcess.cmd.Process.Signal(os.Interrupt)

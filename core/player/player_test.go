@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/dubeyKartikay/lazyspotify/internal/testkit/fakedaemon"
 	"github.com/dubeyKartikay/lazyspotify/librespot"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 )
@@ -169,4 +170,18 @@ func TestShuffleUpdatesCachedStateOnlyAfterSuccessfulDaemonResponse(t *testing.T
 	if !player.Shuffled() {
 		t.Fatal("Shuffled() = false, want previous successful state preserved")
 	}
+}
+
+func TestConnectBackedPlayerStartAndDestroy(t *testing.T) {
+	d := fakedaemon.New(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	p := NewWithLibrespot(librespot.Connect(ctx, d.URL()))
+	if err := p.Start(ctx); err != nil {
+		t.Fatalf("Start() error = %v, want nil", err)
+	}
+	if err := p.WaitForDaemonFailure(); err != nil {
+		t.Fatalf("WaitForDaemonFailure() = %v, want nil without a daemon", err)
+	}
+	p.Destroy(ctx)
 }
