@@ -14,6 +14,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/mediacenter"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
 
 	"github.com/dubeyKartikay/lazyspotify/core/history"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
@@ -43,6 +44,7 @@ type Model struct {
 	keys               common.AppKeyMap
 	requestHandlers    map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd
 	history            *history.Tracker
+	visualizer         *visualizer.Model
 }
 
 type mediaLoadedMsg struct {
@@ -111,6 +113,7 @@ func NewModel() *Model {
 		help:        newHelpModel(),
 		keys:        keys,
 		history:     newHistory(),
+		visualizer:  visualizer.New(),
 	}
 	model.requestHandlers = map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd{
 		common.GetUserPlaylists:   model.handleGetUserPlaylists,
@@ -168,6 +171,7 @@ func (m *Model) setSize(width, height int) {
 }
 
 func (m *Model) shutdown() {
+	m.visualizer.Stop()
 	if m.player == nil {
 		return
 	}

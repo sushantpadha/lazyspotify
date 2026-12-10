@@ -81,7 +81,7 @@ func TestRecentTracksRecordLiveAndSurviveRestart(t *testing.T) {
 	h.Emit(trackMeta("spotify:track:three", "Third Song", ""))
 	h.listen(clk, 31*time.Second)
 	clk.t = clk.t.Add(3 * time.Hour) // ages "First Song" in the next refresh
-	h.Key("tab")                      // Recent -> Playlists
+	h.Key("tab")                     // Recent -> Playlists
 	for range 4 {
 		h.Key("tab")
 	}
