@@ -20,7 +20,7 @@ merging and review. Codebase questions never go to the user.
    Terms go in `GLOSSARY.md`, hard-to-reverse choices in `docs/adr/` (`/domain-modeling`).
    User skims the spec and says go.
 3. **Build** (orchestrator + subagents, no user): branch `lane/<lane-slug>` from `main`.
-   One subagent per ticket, `isolation: worktree`, branch `t/<lane><NN>-<slug>`, working
+   One subagent per ticket in its own worktree off the lane branch (see `CLAUDE.md`), branch `t/<lane><NN>-<slug>`, working
    test-first (`/tdd`). Unblocked tickets run in parallel, chains run in order. Each ticket
    is done when `make build` and `go test ./...` pass in its worktree. The orchestrator
    merges each ticket into the lane branch and re-runs the tests.
