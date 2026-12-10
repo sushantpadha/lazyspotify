@@ -28,8 +28,7 @@ const (
 )
 
 type LibrespotApiServer struct {
-	host string
-	port int
+	url string
 }
 
 type LibrespotApiClient struct {
@@ -38,14 +37,11 @@ type LibrespotApiClient struct {
 }
 
 func NewLibrespotApiServer(host string, port int) *LibrespotApiServer {
-	return &LibrespotApiServer{
-		host: host,
-		port: port,
-	}
+	return &LibrespotApiServer{url: fmt.Sprintf("http://%s:%d", host, port)}
 }
 
 func (l *LibrespotApiServer) GetServerUrl() string {
-	return fmt.Sprintf("http://%s:%d", l.host, l.port)
+	return l.url
 }
 
 func NewLibrespotApiClient(server *LibrespotApiServer) *LibrespotApiClient {
