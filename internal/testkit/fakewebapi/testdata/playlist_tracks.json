@@ -1,0 +1,65 @@
+[
+ {
+  "track": {
+   "type": "track",
+   "id": "pltrack01",
+   "name": "Track 01",
+   "uri": "spotify:track:pltrack01",
+   "duration_ms": 180000,
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ],
+   "album": {
+    "id": "al01",
+    "name": "Album 01",
+    "uri": "spotify:album:al01"
+   }
+  }
+ },
+ {
+  "track": {
+   "type": "track",
+   "id": "pltrack02",
+   "name": "Track 02",
+   "uri": "spotify:track:pltrack02",
+   "duration_ms": 180000,
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ],
+   "album": {
+    "id": "al01",
+    "name": "Album 01",
+    "uri": "spotify:album:al01"
+   }
+  }
+ },
+ {
+  "track": {
+   "type": "track",
+   "id": "pltrack03",
+   "name": "Track 03",
+   "uri": "spotify:track:pltrack03",
+   "duration_ms": 180000,
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ],
+   "album": {
+    "id": "al01",
+    "name": "Album 01",
+    "uri": "spotify:album:al01"
+   }
+  }
+ }
+]

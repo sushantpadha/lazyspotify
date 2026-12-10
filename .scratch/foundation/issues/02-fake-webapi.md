@@ -1,6 +1,6 @@
 # 02 Fake Web API
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/a02-fake-webapi
 
 ## What
