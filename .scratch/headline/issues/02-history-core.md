@@ -1,6 +1,6 @@
 # 02 core/history
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/b02-history-core
 
 ## What
