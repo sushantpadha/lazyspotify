@@ -96,3 +96,16 @@ func (l *Librespot) EventStream() <-chan models.PlayerEvent {
 	}
 	return l.Events.Events()
 }
+
+// Connect attaches to a go-librespot API already listening at serverURL
+// (e.g. "http://127.0.0.1:3678"). No daemon process is managed: Daemon is the
+// zero value, so StopDaemon is a no-op and WaitForDaemonFailure never returns.
+// The event socket and the readiness poll start immediately.
+func Connect(ctx context.Context, serverURL string) *Librespot {
+	server := &LibrespotApiServer{url: serverURL}
+	readyCtx, cancel := context.WithCancel(ctx)
+	l := &Librespot{Server: server, Client: NewLibrespotApiClient(server), Events: newEventSocket(serverURL), Ready: make(chan error, 1), AuthCodes: make(chan *models.DeviceAuth, 1), cancelReadiness: cancel}
+	l.Events.Start()
+	go notifyWhenReady(readyCtx, l)
+	return l
+}

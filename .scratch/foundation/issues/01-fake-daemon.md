@@ -1,6 +1,6 @@
 # 01 Fake daemon
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/a01-fake-daemon
 
 ## What

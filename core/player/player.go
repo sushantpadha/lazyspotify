@@ -28,6 +28,11 @@ func NewPlayer(ctx context.Context) (*Player, error) {
 	}, nil
 }
 
+// NewWithLibrespot wraps an existing Librespot, e.g. one from librespot.Connect.
+func NewWithLibrespot(l *librespot.Librespot) *Player {
+	return &Player{librespot: l}
+}
+
 func (p *Player) AuthCodes() <-chan *models.DeviceAuth {
 	if p == nil || p.librespot == nil {
 		return nil
