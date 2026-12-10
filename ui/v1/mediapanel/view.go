@@ -50,6 +50,7 @@ func (m *Model) renderPanelNav() string {
 		{label: "TR", kind: common.Tracks},
 		{label: "AL", kind: common.Albums},
 		{label: "AR", kind: common.Artists},
+		{label: "RE", kind: common.Recent},
 	}
 
 	parts := make([]string, 0, len(segments))

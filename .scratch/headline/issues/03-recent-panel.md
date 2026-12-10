@@ -1,6 +1,6 @@
 # 03 Recent panel + wiring
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/b03-recent-panel
 Blocked by: 01, 02
 

@@ -36,6 +36,7 @@ type Server struct {
 	reqs   []Request
 	status map[string]int
 	conns  map[*websocket.Conn]struct{}
+	tracks []models.ResolvedTrack
 }
 
 // New starts a fake daemon; it is closed via t.Cleanup.
@@ -50,6 +51,13 @@ func New(t testing.TB) *Server {
 }
 
 func (s *Server) URL() string { return s.srv.URL }
+
+// SetResolvedTracks makes /resolver/tracks return tracks (one page) for any uri.
+func (s *Server) SetResolvedTracks(tracks []models.ResolvedTrack) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.tracks = tracks
+}
 
 // Requests returns a copy of the recorded requests (not /events).
 func (s *Server) Requests() []Request {
@@ -171,7 +179,10 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		offset, _ := strconv.Atoi(q.Get("offset"))
 		limit, _ := strconv.Atoi(q.Get("limit"))
-		writeJSON(w, models.ResolveTracksResponse{URI: q.Get("uri"), Offset: offset, Limit: limit, Tracks: []models.ResolvedTrack{}})
+		s.mu.Lock()
+		tracks := append([]models.ResolvedTrack{}, s.tracks...)
+		s.mu.Unlock()
+		writeJSON(w, models.ResolveTracksResponse{URI: q.Get("uri"), Offset: offset, Limit: limit, Total: len(tracks), Tracks: tracks})
 	default:
 		http.NotFound(w, r)
 	}

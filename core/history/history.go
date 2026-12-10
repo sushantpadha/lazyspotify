@@ -17,6 +17,8 @@ const (
 	dataVersion   = 1
 	defaultMax    = 500
 	playThreshold = 30 * time.Second
+	// restartWindowMs: metadata for the current track below this position means it restarted.
+	restartWindowMs = 5000
 )
 
 // Entry is one recorded play.
@@ -69,6 +71,9 @@ func New(enabled bool, max int, now func() time.Time) (*Tracker, error) {
 	return &Tracker{now: now, enabled: enabled, max: max, entries: f.Entries, names: map[string]string{}}, err
 }
 
+// Now is the tracker's clock, for rendering relative times consistently.
+func (t *Tracker) Now() time.Time { return t.now() }
+
 // SetContextName stashes a display name for a context the UI started playback from.
 func (t *Tracker) SetContextName(contextURI, name string) {
 	t.names[contextURI] = name
@@ -80,9 +85,13 @@ func (t *Tracker) OnEvent(ev models.PlayerEvent) (Entry, bool) {
 	e, ok := t.Tick()
 	switch ev.Type {
 	case models.EventTypeMetadata:
-		if ev.Metadata != nil {
-			// Every metadata event starts a new play-through.
-			t.cur, t.listened, t.recorded = ev.Metadata, 0, false
+		if m := ev.Metadata; m != nil {
+			// A new track, or the same one from (near) the start, is a new
+			// play-through; the daemon re-sending metadata mid-play is not.
+			if t.cur == nil || m.URI != t.cur.URI || m.Position < restartWindowMs {
+				t.listened, t.recorded = 0, false
+			}
+			t.cur = m
 		}
 	case models.EventTypePlaying:
 		t.playing = true

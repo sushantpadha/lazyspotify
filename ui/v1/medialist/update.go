@@ -56,6 +56,7 @@ func (m *Model) ApplyPagination(info common.PaginationInfo, request common.Media
 	m.kind = common.KindForRequestKind(request.Kind)
 	m.request.EntityURI = request.EntityURI
 	m.request.ContextURI = request.ContextURI
+	m.request.ContextName = request.ContextName
 	m.request.Query = request.Query
 	m.request.ShowLoading = true
 
@@ -101,6 +102,7 @@ func (m *Model) NextPageRequest() (common.MediaRequest, bool) {
 		Page:        m.pagination.CurrentPage + 1,
 		EntityURI:   m.request.EntityURI,
 		ContextURI:  m.request.ContextURI,
+		ContextName: m.request.ContextName,
 		Query:       m.request.Query,
 		ShowLoading: true,
 	}, true
@@ -117,6 +119,7 @@ func (m *Model) PrevPageRequest() (common.MediaRequest, bool) {
 		Page:        m.pagination.CurrentPage - 1,
 		EntityURI:   m.request.EntityURI,
 		ContextURI:  m.request.ContextURI,
+		ContextName: m.request.ContextName,
 		Query:       m.request.Query,
 		ShowLoading: true,
 	}, true

@@ -54,6 +54,7 @@ func NewModel(keys common.AppKeyMap) Model {
 		common.Tracks,
 		common.Albums,
 		common.Artists,
+		common.Recent,
 	}
 	panels := common.MapSlice(kinds, newPanel)
 	infoViewport := viewport.New()
