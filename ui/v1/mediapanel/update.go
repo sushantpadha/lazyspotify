@@ -80,7 +80,7 @@ func (m *Model) SetStatus(kind common.ListKind, message string) tea.Cmd {
 func (m *Model) SetContent(entities []common.Entity, kind common.ListKind, pagination common.PaginationInfo, request common.MediaRequest) tea.Cmd {
 	cmd := m.panelForKind(request.PanelKind).SetContent(entities, kind, pagination, request)
 	if request.PanelKind == m.activePanel().kind {
-		m.syncInfoContent(true)
+		m.syncInfoContent(request.PanelKind != common.Recent) // Recent refreshes live: keep the info scroll
 	}
 	return cmd
 }
@@ -184,7 +184,19 @@ func (p *panel) SetStatus(message string) tea.Cmd {
 }
 
 func (p *panel) SetContent(entities []common.Entity, kind common.ListKind, pagination common.PaginationInfo, request common.MediaRequest) tea.Cmd {
+	// A Recent refresh of the view on screen keeps the user's place in it.
+	prev, hadPrev := p.activeList().SelectedEntity()
+	keepPlace := hadPrev && p.kind == common.Recent && request.Kind == p.activeList().Request().Kind
+	prevIndex := p.activeList().Index()
 	cmd := p.activeList().SetContent(entities, kind)
+	if keepPlace {
+		p.activeList().Reselect(func(e common.Entity) bool {
+			if request.Kind == common.GetRecentContexts {
+				return e.ContextURI == prev.ContextURI // ID is the context's last track, which moves
+			}
+			return e.ID == prev.ID
+		}, prevIndex)
+	}
 	p.activeList().ApplyPagination(pagination, request)
 	p.activeList().SetTitle(stackTitle(p.lists.Items))
 	switch request.Kind {

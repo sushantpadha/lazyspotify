@@ -168,7 +168,8 @@ func TestContexts(t *testing.T) {
 	want := []Context{
 		{URI: "spotify:playlist:unknown", Name: "Playlist", LastTrackURI: "q1", PlayedAt: t0.Add(155 * time.Second)},
 		{URI: "spotify:playlist:p", Name: "Road trip", LastTrackURI: "p1", PlayedAt: t0.Add(93 * time.Second)},
-		{URI: "spotify:album:x", Name: "album of a2", LastTrackURI: "a2", PlayedAt: t0.Add(62 * time.Second)},
+		// The name already in the log wins over this play's (fake, per-track) album name.
+		{URI: "spotify:album:x", Name: "album of a1", LastTrackURI: "a2", PlayedAt: t0.Add(62 * time.Second)},
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("Contexts =\n%v\nwant\n%v", got, want)
@@ -242,5 +243,32 @@ func TestRelativeTime(t *testing.T) {
 		if got := RelativeTime(now.Add(-tc.ago), now); got != tc.want {
 			t.Errorf("RelativeTime(-%v) = %q, want %q", tc.ago, got, tc.want)
 		}
+	}
+}
+
+func TestPlaylistNameSurvivesRestartWithoutStash(t *testing.T) {
+	t.Setenv("LAZYSPOTIFY_STATE_DIR", t.TempDir())
+	const pl = "spotify:playlist:p"
+	tr, c := newTracker(t, true, 500)
+	tr.SetContextName(pl, "Road trip")
+	run(tr, c, []step{ev(meta("p1", pl, 200)), ev(playing), wait(31)})
+
+	// Next run: playback reaches the playlist without the UI (resume, phone).
+	tr2, err := New(true, 500, c.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(tr2, c, []step{ev(meta("p2", pl, 200)), ev(playing), wait(31)})
+	if got := tr2.Tracks()[0].ContextName; got != "Road trip" {
+		t.Fatalf("new entry context name = %q, want Road trip", got)
+	}
+	if got := tr2.Contexts()[0].Name; got != "Road trip" {
+		t.Fatalf("Contexts name = %q, want Road trip", got)
+	}
+
+	// A placeholder already in the log does not hide the older real name.
+	tr2.entries[0].ContextName = placeholderName
+	if got := tr2.Contexts()[0].Name; got != "Road trip" {
+		t.Fatalf("Contexts name with placeholder newest = %q, want Road trip", got)
 	}
 }

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"
 
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/viper"
@@ -68,13 +67,13 @@ func GetConfig() AppConfig {
 	return config
 }
 
-// SetConfigForTest makes GetConfig return cfg until the test ends, then
-// restores the previous config. Not safe for parallel tests.
-func SetConfigForTest(t testing.TB, cfg AppConfig) {
-	t.Helper()
+// SetConfig makes GetConfig return cfg and returns a func restoring the
+// previous config. It is a test seam: tests call t.Cleanup(SetConfig(cfg)).
+// Not safe for concurrent use or parallel tests.
+func SetConfig(cfg AppConfig) (restore func()) {
 	prev := config
 	config = cfg
-	t.Cleanup(func() { config = prev })
+	return func() { config = prev }
 }
 
 func init() {

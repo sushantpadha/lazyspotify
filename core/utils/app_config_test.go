@@ -707,12 +707,12 @@ func TestLoadConfigClampsVisualizerFPS(t *testing.T) {
 	}
 }
 
-func TestSetConfigForTestRestores(t *testing.T) {
+func TestSetConfigRestores(t *testing.T) {
 	before := GetConfig()
 	t.Run("override", func(t *testing.T) {
 		cfg := GetConfig()
 		cfg.History.MaxEntries = 3
-		SetConfigForTest(t, cfg)
+		t.Cleanup(SetConfig(cfg))
 		if got := GetConfig().History.MaxEntries; got != 3 {
 			t.Fatalf("GetConfig().History.MaxEntries = %d, want 3", got)
 		}

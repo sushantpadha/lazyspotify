@@ -28,7 +28,7 @@ func withFakeCava(t *testing.T) *Model {
 	t.Setenv("LAZYSPOTIFY_STATE_DIR", t.TempDir())
 	cfg := utils.GetConfig()
 	cfg.Visualizer.Enabled, cfg.Visualizer.FPS = true, 20
-	utils.SetConfigForTest(t, cfg)
+	t.Cleanup(utils.SetConfig(cfg))
 	m := New()
 	t.Cleanup(m.Stop)
 	return m

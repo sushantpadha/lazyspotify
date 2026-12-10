@@ -144,3 +144,23 @@ func (i listItem) Description() string {
 func (i listItem) FilterValue() string {
 	return fmt.Sprintf("%s %s", i.entity.Name, i.entity.Desc)
 }
+
+// Index is the selected item's position in the whole list.
+func (m *Model) Index() int {
+	return m.list.Index()
+}
+
+// Reselect selects the first item matching match, else the item at fallback
+// (clamped). It keeps a selection stable across a content refresh.
+func (m *Model) Reselect(match func(common.Entity) bool, fallback int) {
+	items := m.list.Items()
+	for i, it := range items {
+		if li, ok := it.(listItem); ok && match(li.entity) {
+			m.list.Select(i)
+			return
+		}
+	}
+	if len(items) > 0 {
+		m.list.Select(min(max(fallback, 0), len(items)-1))
+	}
+}
