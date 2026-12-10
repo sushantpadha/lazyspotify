@@ -162,7 +162,7 @@ func (k AppKeyMap) FullHelp() [][]key.Binding {
 	}
 	return append(help,
 		[]key.Binding{k.PlayPause, k.SeekForward, k.SeekBackward},
-		[]key.Binding{k.VolumeDown, k.VolumeUp, k.NextTrack, k.PrevTrack, k.Shuffle},
+		[]key.Binding{k.VolumeDown, k.VolumeUp, k.NextTrack, k.PrevTrack, k.Shuffle, k.Visualizer},
 	)
 }
 

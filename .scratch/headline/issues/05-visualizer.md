@@ -1,6 +1,6 @@
 # 05 Visualizer
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/b05-visualizer
 Blocked by: 01
 
