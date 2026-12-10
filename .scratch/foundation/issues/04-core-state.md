@@ -1,6 +1,6 @@
 # 04 core/state
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/a04-core-state
 
 ## What
