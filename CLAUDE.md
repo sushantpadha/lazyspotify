@@ -32,6 +32,18 @@ and update its status table when a lane changes phase.
 | `f` | filter current list | D3 |
 | `ctrl+l` | force redraw | D1 |
 
+## Test harness (A0) notes
+
+- App-level tests: `newHarness(t, w, h)` in `ui/v1/app/harness_test.go`. Use `h.Key`, `h.Emit`, `h.View`, `assertGolden`; regenerate goldens with `go test ./ui/v1/app/ -update` and read the diff before committing.
+- The harness runs cmds synchronously and drops every `tea.Tick`, so time never advances. Features that depend on elapsed time (history's 30 s rule, resume's 15 s save) need an injectable clock or must be driven by events, not wall time.
+- `fakedaemon.Reset()` after startup drops readiness-poll requests before asserting request sequences.
+- `utils.GetConfig()` and the logger load once from the real user dirs at package init. A feature with config keys that tests must vary needs a small config seam; don't rely on env vars.
+- `core/state`: the envelope version is fixed; version your own data inside it.
+
+## Orchestration notes
+
+- Ticket worktrees are created by the orchestrator with `git worktree add -b t/<...> .claude/worktrees/<...> lane/<slug>` and handed to subagents by path. The Agent tool's own `isolation: worktree` branches from `origin/main`, which lacks lane work.
+
 ## Agent skills
 
 ### Issue tracker
