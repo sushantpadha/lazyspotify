@@ -18,6 +18,9 @@ import (
 )
 
 const (
+	// version is the envelope format version only. It changes when the
+	// envelope itself changes, never for a feature's data shape: callers that
+	// evolve their schema version it inside their own data.
 	version   = 1
 	filePerm  = 0o600
 	dirPerm   = 0o700
@@ -32,11 +35,14 @@ type envelope struct {
 	Data    json.RawMessage `json:"data"`
 }
 
-// locks serializes Load and Save per name (*sync.Mutex values).
+// locks serializes Load and Save per cleaned name (*sync.Mutex values).
 var locks sync.Map
 
+// sweptDirs records directories already swept for stale temp files.
+var sweptDirs sync.Map
+
 func lock(name string) func() {
-	m, _ := locks.LoadOrStore(name, &sync.Mutex{})
+	m, _ := locks.LoadOrStore(filepath.Clean(name), &sync.Mutex{})
 	mu := m.(*sync.Mutex)
 	mu.Lock()
 	return mu.Unlock
@@ -81,8 +87,10 @@ func path(name string) (string, error) {
 }
 
 // Load reads name. A missing file yields the zero value. A corrupt file (bad
-// JSON or unknown version) is moved to <name>.corrupt-<unix ts> and also yields
-// the zero value; only I/O failures return an error.
+// JSON) is moved to <name>.corrupt-<unix ts> and also yields the zero value.
+// An unknown envelope version means a newer app wrote the file: it is left
+// alone and Load returns the zero value with an error. I/O failures also
+// return an error.
 func Load[T any](name string) (T, error) {
 	var zero T
 	p, err := path(name)
@@ -103,7 +111,7 @@ func Load[T any](name string) (T, error) {
 	var v T
 	err = json.Unmarshal(raw, &env)
 	if err == nil && env.Version != version {
-		err = fmt.Errorf("unknown state version %d", env.Version)
+		return zero, fmt.Errorf("state %s has envelope version %d, this build reads %d; left untouched", p, env.Version, version)
 	}
 	if err == nil {
 		err = json.Unmarshal(env.Data, &v)
@@ -143,7 +151,9 @@ func Save[T any](name string, v T) error {
 	if err := os.MkdirAll(dir, dirPerm); err != nil {
 		return fmt.Errorf("create state directory %s: %w", dir, err)
 	}
-	sweepStaleTemps(dir)
+	if _, swept := sweptDirs.LoadOrStore(dir, struct{}{}); !swept {
+		sweepStaleTemps(dir)
+	}
 
 	tmp, err := os.CreateTemp(dir, tmpPrefix+"*"+tmpSuffix)
 	if err != nil {

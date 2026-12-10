@@ -2,7 +2,10 @@ package fakewebapi_test
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/dubeyKartikay/lazyspotify/internal/testkit/fakewebapi"
@@ -91,10 +94,50 @@ func TestHandleOverridesRouteAndRequestsAreRecorded(t *testing.T) {
 	}
 
 	reqs := srv.Requests()
-	if len(reqs) != 2 || reqs[0].URL.Path != "/me" || reqs[1].URL.Path != "/me/tracks" {
+	if len(reqs) != 2 || reqs[0].Path != "/me" || reqs[1].Path != "/me/tracks" {
 		t.Fatalf("requests = %v, want /me then /me/tracks", reqs)
 	}
-	if got := reqs[1].URL.Query().Get("limit"); got != "10" {
+	if got := reqs[1].Query.Get("limit"); got != "10" {
 		t.Fatalf("recorded limit = %q, want 10", got)
+	}
+}
+
+func TestFollowedArtistsLimitZero(t *testing.T) {
+	srv := fakewebapi.New(t)
+	res, err := http.Get(srv.URL() + "/me/following?type=artist&limit=0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var got struct {
+		Artists struct {
+			Items   []any             `json:"items"`
+			Limit   int               `json:"limit"`
+			Cursors map[string]string `json:"cursors"`
+		} `json:"artists"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&got) != nil {
+		t.Fatalf("status %d, want 200 with JSON", res.StatusCode)
+	}
+	if len(got.Artists.Items) != 0 || got.Artists.Limit != 0 || got.Artists.Cursors["after"] != "" {
+		t.Fatalf("got %+v, want empty page with limit 0 and no cursor", got.Artists)
+	}
+}
+
+func TestRequestBodyIsRecorded(t *testing.T) {
+	srv := fakewebapi.New(t)
+	var seen string
+	srv.Handle("POST /me/player/queue", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		seen = string(b)
+	})
+	res, err := http.Post(srv.URL()+"/me/player/queue", "application/json", strings.NewReader(`{"uri":"x"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	reqs := srv.Requests()
+	if seen != `{"uri":"x"}` || len(reqs) != 1 || string(reqs[0].Body) != `{"uri":"x"}` || reqs[0].Method != http.MethodPost {
+		t.Fatalf("handler saw %q, recorded %+v", seen, reqs)
 	}
 }

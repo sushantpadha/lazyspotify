@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -17,6 +18,7 @@ type eventSocket struct {
 	serverURL string
 	events    chan models.PlayerEvent
 	done      chan struct{}
+	startOnce sync.Once
 }
 
 func newEventSocket(serverURL string) *eventSocket {
@@ -31,8 +33,9 @@ func (s *eventSocket) Events() <-chan models.PlayerEvent {
 	return s.events
 }
 
+// Start begins reading events. Calls after the first are no-ops.
 func (s *eventSocket) Start() {
-	go s.run()
+	s.startOnce.Do(func() { go s.run() })
 }
 
 func (s *eventSocket) Close() {
