@@ -38,7 +38,7 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 | Lane | Slug | Phase | Notes |
 |---|---|---|---|
 | A Foundation | `foundation` | done | Harness + core/state. |
-| B Headline | `headline` | backlog | B2 needs B1. |
+| B Headline | `headline` | building | B2 needs B1. |
 | C Playback & library | `playback-library` | backlog | C1 needs a daemon change first. |
 | D UX | `ux` | backlog | |
 | E Robustness & shipping | `shipping` | backlog | E3 last: packages whatever landed. |
