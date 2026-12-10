@@ -63,7 +63,6 @@ func TestMissingFile(t *testing.T) {
 func TestCorruptFileQuarantined(t *testing.T) {
 	for name, body := range map[string]string{
 		"badjson": "{not json",
-		"version": `{"version":99,"data":{"Name":"x"}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := setup(t)
@@ -88,6 +87,47 @@ func TestCorruptFileQuarantined(t *testing.T) {
 				t.Fatalf("want one quarantined file, got %v", matches)
 			}
 		})
+	}
+}
+
+func TestUnknownVersionLeftAlone(t *testing.T) {
+	dir := setup(t)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{"version":99,"data":{"Name":"x"}}`)
+	p := filepath.Join(dir, "s.json")
+	if err := os.WriteFile(p, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load[sample]("s.json")
+	if err == nil {
+		t.Fatal("Load succeeded on unknown envelope version")
+	}
+	if got != (sample{}) {
+		t.Fatalf("want zero value, got %+v", got)
+	}
+	if b, err := os.ReadFile(p); err != nil || string(b) != string(body) {
+		t.Fatalf("file changed: %q, %v", b, err)
+	}
+	if matches, _ := filepath.Glob(p + ".corrupt-*"); len(matches) != 0 {
+		t.Fatalf("unexpected quarantine: %v", matches)
+	}
+}
+
+func TestLockKeyIsCleaned(t *testing.T) {
+	for _, name := range []string{"lockkey/x.json", "./lockkey/x.json", "lockkey//x.json"} {
+		lock(name)()
+	}
+	n := 0
+	locks.Range(func(k, _ any) bool {
+		if strings.Contains(k.(string), "lockkey") {
+			n++
+		}
+		return true
+	})
+	if n != 1 {
+		t.Fatalf("want one lock for all spellings, got %d", n)
 	}
 }
 

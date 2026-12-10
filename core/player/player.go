@@ -205,9 +205,10 @@ func (p *Player) Start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	err = l.Daemon.StartDaemon()
-	if err != nil {
-		return err
+	if l.HasDaemon() {
+		if err := l.Daemon.StartDaemon(); err != nil {
+			return err
+		}
 	}
 	l.Events.Start()
 	return nil
@@ -225,6 +226,9 @@ func (p *Player) WaitForDaemonFailure() error {
 	l, err := p.requireLibrespot()
 	if err != nil {
 		return err
+	}
+	if !l.HasDaemon() {
+		return nil
 	}
 	return <-l.Daemon.RestartFailErrorChannel
 }

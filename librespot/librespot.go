@@ -39,13 +39,30 @@ func InitLibrespot(ctx context.Context) (*Librespot, error) {
 		return nil, err
 	}
 
-	librespotApiServer := NewLibrespotApiServer(cfg.Host, cfg.Port)
-	librespotApiClient := NewLibrespotApiClient(librespotApiServer)
-	librespotWs := newEventSocket(librespotApiServer.GetServerUrl())
-	readyCtx, cancel := context.WithCancel(ctx)
-	l := &Librespot{Daemon: daemonManager, Server: librespotApiServer, Client: librespotApiClient, Events: librespotWs, Ready: make(chan error, 1), AuthCodes: make(chan *models.DeviceAuth, 1), cancelReadiness: cancel}
-	go notifyWhenReady(readyCtx, l)
+	l := newLibrespot(ctx, NewLibrespotApiServer(cfg.Host, cfg.Port))
+	l.Daemon = daemonManager
 	return l, nil
+}
+
+// newLibrespot builds the API client, event socket and channels for server
+// and starts the readiness poll. Shared by InitLibrespot and Connect.
+func newLibrespot(ctx context.Context, server *LibrespotApiServer) *Librespot {
+	readyCtx, cancel := context.WithCancel(ctx)
+	l := &Librespot{
+		Server:          server,
+		Client:          NewLibrespotApiClient(server),
+		Events:          newEventSocket(server.GetServerUrl()),
+		Ready:           make(chan error, 1),
+		AuthCodes:       make(chan *models.DeviceAuth, 1),
+		cancelReadiness: cancel,
+	}
+	go notifyWhenReady(readyCtx, l)
+	return l
+}
+
+// HasDaemon reports whether l manages a daemon process (false for Connect).
+func (l *Librespot) HasDaemon() bool {
+	return l.Daemon.RestartFailErrorChannel != nil
 }
 
 func notifyWhenReady(ctx context.Context, l *Librespot) {
@@ -99,13 +116,10 @@ func (l *Librespot) EventStream() <-chan models.PlayerEvent {
 
 // Connect attaches to a go-librespot API already listening at serverURL
 // (e.g. "http://127.0.0.1:3678"). No daemon process is managed: Daemon is the
-// zero value, so StopDaemon is a no-op and WaitForDaemonFailure never returns.
-// The event socket and the readiness poll start immediately.
+// zero value and HasDaemon is false. The event socket and the readiness poll
+// start immediately.
 func Connect(ctx context.Context, serverURL string) *Librespot {
-	server := &LibrespotApiServer{url: serverURL}
-	readyCtx, cancel := context.WithCancel(ctx)
-	l := &Librespot{Server: server, Client: NewLibrespotApiClient(server), Events: newEventSocket(serverURL), Ready: make(chan error, 1), AuthCodes: make(chan *models.DeviceAuth, 1), cancelReadiness: cancel}
+	l := newLibrespot(ctx, &LibrespotApiServer{url: serverURL})
 	l.Events.Start()
-	go notifyWhenReady(readyCtx, l)
 	return l
 }

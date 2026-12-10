@@ -3,11 +3,13 @@
 package fakewebapi
 
 import (
-	"context"
+	"bytes"
 	"embed"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"sync"
 	"testing"
@@ -19,13 +21,21 @@ import (
 //go:embed testdata/*.json
 var fixtures embed.FS
 
+// Request is a recorded request; Body holds the bytes the client sent.
+type Request struct {
+	Method string
+	Path   string
+	Query  url.Values
+	Body   []byte
+}
+
 type Server struct {
 	srv *httptest.Server
 	mux *http.ServeMux
 
 	mu       sync.Mutex
 	routes   map[string]http.HandlerFunc
-	requests []*http.Request
+	requests []Request
 }
 
 // New starts the fake server; it is closed when the test ends.
@@ -37,16 +47,18 @@ func New(t testing.TB) *Server {
 	s.Handle("GET /me/playlists", s.page("playlists"))
 	s.Handle("GET /me/tracks", s.page("saved_tracks"))
 	s.Handle("GET /me/albums", s.page("saved_albums"))
-	s.Handle("GET /me/following", s.followedArtists)
+	s.Handle("GET /me/following", s.followedArtists())
 	// ponytail: every playlist/album/artist id gets the same fixture; key by {id} when a test needs distinct data.
 	s.Handle("GET /playlists/{id}/tracks", s.page("playlist_tracks"))
 	s.Handle("GET /albums/{id}/tracks", s.page("album_tracks"))
 	s.Handle("GET /artists/{id}/albums", s.page("artist_albums"))
-	s.Handle("GET /search", s.search)
+	s.Handle("GET /search", s.search())
 
 	s.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		s.mu.Lock()
-		s.requests = append(s.requests, r.Clone(context.Background()))
+		s.requests = append(s.requests, Request{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Body: body})
 		s.mu.Unlock()
 		s.mux.ServeHTTP(w, r)
 	}))
@@ -71,11 +83,14 @@ func (s *Server) Handle(pattern string, h http.HandlerFunc) {
 }
 
 // Requests returns a copy of every request received so far, in order.
-func (s *Server) Requests() []*http.Request {
+func (s *Server) Requests() []Request {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]*http.Request(nil), s.requests...)
+	return append([]Request(nil), s.requests...)
 }
+
+// URL is the server's base URL.
+func (s *Server) URL() string { return s.srv.URL }
 
 // Client returns the app's real Web API wrapper pointed at this server.
 func (s *Server) Client() *spotify.SpotifyClient {
@@ -104,37 +119,42 @@ func (s *Server) page(name string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) { writeJSON(w, slice(r, items)) }
 }
 
-func (s *Server) search(w http.ResponseWriter, r *http.Request) {
+func (s *Server) search() http.HandlerFunc {
 	all := load[map[string][]json.RawMessage]("search")
-	typ := r.URL.Query().Get("type") // the app searches one type at a time
-	key := typ + "s"
-	if _, ok := all[key]; !ok {
-		http.Error(w, "unknown search type "+typ, http.StatusBadRequest)
-		return
+	return func(w http.ResponseWriter, r *http.Request) {
+		typ := r.URL.Query().Get("type") // the app searches one type at a time
+		key := typ + "s"
+		if _, ok := all[key]; !ok {
+			http.Error(w, "unknown search type "+typ, http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, map[string]any{key: slice(r, all[key])})
 	}
-	writeJSON(w, map[string]any{key: slice(r, all[key])})
 }
 
 // followedArtists pages by the "after" cursor (an artist id), as Spotify does.
-func (s *Server) followedArtists(w http.ResponseWriter, r *http.Request) {
+func (s *Server) followedArtists() http.HandlerFunc {
 	items := load[[]map[string]any]("followed_artists")
-	q := r.URL.Query()
-	start := 0
-	if after := q.Get("after"); after != "" {
-		for i, it := range items {
-			if it["id"] == after {
-				start = i + 1
+	return func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		start := 0
+		if after := q.Get("after"); after != "" {
+			for i, it := range items {
+				if it["id"] == after {
+					start = i + 1
+				}
 			}
 		}
+		limit := atoi(q.Get("limit"), 20)
+		end := min(start+limit, len(items))
+		cursors := map[string]string{}
+		if end > start && end < len(items) {
+			cursors["after"] = items[end-1]["id"].(string)
+		}
+		writeJSON(w, map[string]any{"artists": map[string]any{
+			"items": items[start:end], "limit": limit, "total": len(items), "cursors": cursors,
+		}})
 	}
-	end := min(start+atoi(q.Get("limit"), 20), len(items))
-	cursors := map[string]string{}
-	if end < len(items) {
-		cursors["after"] = items[end-1]["id"].(string)
-	}
-	writeJSON(w, map[string]any{"artists": map[string]any{
-		"items": items[start:end], "limit": end - start, "total": len(items), "cursors": cursors,
-	}})
 }
 
 func slice(r *http.Request, items []json.RawMessage) map[string]any {
