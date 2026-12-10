@@ -3,7 +3,6 @@ package player
 import (
 	"context"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -83,7 +82,7 @@ func (p *Player) play(ctx context.Context, uri string, contextURI string, paused
 	}
 	playURI := uri
 	skipToURI := ""
-	if strings.HasPrefix(contextURI, "spotify:playlist:") || strings.HasPrefix(contextURI, "spotify:album:") {
+	if models.IsReplayableContext(contextURI) {
 		playURI = contextURI
 		skipToURI = uri
 	}

@@ -19,6 +19,8 @@ const (
 	playThreshold = 30 * time.Second
 	// restartWindowMs: metadata for the current track below this position means it restarted.
 	restartWindowMs = 5000
+	// placeholderName names a playlist whose real name was never learned.
+	placeholderName = "Playlist"
 )
 
 // Entry is one recorded play.
@@ -127,14 +129,8 @@ func (t *Tracker) Tick() (Entry, bool) {
 func (t *Tracker) record(now time.Time) Entry {
 	m := t.cur
 	e := Entry{URI: m.URI, Name: m.Name, Artists: m.ArtistNames, Album: m.AlbumName, PlayedAt: now}
-	switch {
-	case strings.HasPrefix(m.ContextURI, "spotify:album:"):
-		e.ContextURI, e.ContextName = m.ContextURI, m.AlbumName
-	case strings.HasPrefix(m.ContextURI, "spotify:playlist:"):
-		e.ContextURI, e.ContextName = m.ContextURI, "Playlist"
-	}
-	if name := t.names[e.ContextURI]; e.ContextURI != "" && name != "" {
-		e.ContextName = name
+	if models.IsReplayableContext(m.ContextURI) {
+		e.ContextURI, e.ContextName = m.ContextURI, t.contextName(m.ContextURI, m.AlbumName)
 	}
 	t.entries = append([]Entry{e}, t.entries...)
 	if len(t.entries) > t.max {
@@ -144,6 +140,24 @@ func (t *Tracker) record(now time.Time) Entry {
 		logger.Log.Warn().Err(err).Msg("saving play history failed")
 	}
 	return e
+}
+
+// contextName picks a context's display name: the name stashed this run, else
+// the most recent real name in the log (playback started elsewhere, or after a
+// restart), else the album name, else the placeholder.
+func (t *Tracker) contextName(uri, album string) string {
+	if name := t.names[uri]; name != "" {
+		return name
+	}
+	for _, e := range t.entries {
+		if e.ContextURI == uri && e.ContextName != "" && e.ContextName != placeholderName {
+			return e.ContextName
+		}
+	}
+	if strings.HasPrefix(uri, "spotify:album:") && album != "" {
+		return album
+	}
+	return placeholderName
 }
 
 // Tracks returns one entry per track at its most recent play, newest first.
@@ -162,12 +176,18 @@ func (t *Tracker) Tracks() []Entry {
 // Contexts returns albums/playlists played from, newest first, each with the
 // last track played in it.
 func (t *Tracker) Contexts() []Context {
-	seen := map[string]bool{}
+	idx := map[string]int{}
 	var out []Context
 	for _, e := range t.entries {
-		if e.ContextURI != "" && !seen[e.ContextURI] {
-			seen[e.ContextURI] = true
+		if e.ContextURI == "" {
+			continue
+		}
+		i, seen := idx[e.ContextURI]
+		if !seen {
+			idx[e.ContextURI] = len(out)
 			out = append(out, Context{URI: e.ContextURI, Name: e.ContextName, LastTrackURI: e.URI, PlayedAt: e.PlayedAt})
+		} else if out[i].Name == placeholderName && e.ContextName != "" {
+			out[i].Name = e.ContextName // an older entry knew the real name
 		}
 	}
 	return out

@@ -68,3 +68,27 @@ func TestSaverTracksPositionAndSavesEvery15s(t *testing.T) {
 		t.Fatal("TakeResume handed out twice")
 	}
 }
+
+func TestStoppedResumesFromStart(t *testing.T) {
+	t.Setenv("LAZYSPOTIFY_STATE_DIR", t.TempDir())
+	clk := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	s, err := New(func() time.Time { return clk })
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.OnEvent(models.PlayerEvent{Type: models.EventTypeMetadata, Metadata: &models.MetadataEventData{
+		URI: "spotify:track:last", ContextURI: "spotify:album:a", Position: 199000}})
+	s.OnEvent(models.PlayerEvent{Type: models.EventTypePlaying})
+	clk = clk.Add(time.Second)
+	s.OnEvent(models.PlayerEvent{Type: models.EventTypeStopped})
+	clk = clk.Add(time.Minute)
+	s.Save(false)
+	f, err := state.Load[file](fileName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Snapshot{URI: "spotify:track:last", ContextURI: "spotify:album:a"}
+	if f.Snapshot != want {
+		t.Fatalf("snapshot after stopped = %+v, want %+v", f.Snapshot, want)
+	}
+}

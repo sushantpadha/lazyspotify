@@ -104,7 +104,7 @@ func TestResumeDisabledSendsNothing(t *testing.T) {
 	playAndQuit(t, dir)
 	cfg := utils.GetConfig()
 	cfg.Session.Resume = false
-	utils.SetConfigForTest(t, cfg)
+	t.Cleanup(utils.SetConfig(cfg))
 
 	h := newHarnessIn(t, dir, 120, 40)
 	if got := playerRequests(h); len(got) != 0 {
@@ -128,5 +128,22 @@ func TestResumeStopsSilentlyWhenPlayFails(t *testing.T) {
 	}
 	if v := h.View(); strings.Contains(v, "Fail") || strings.Contains(v, "rror") {
 		t.Fatalf("resume failure shown on screen:\n%s", v)
+	}
+}
+
+// Playback transferred here (Spotify Connect) before the player is ready must not
+// be cut off by loading the old snapshot.
+func TestResumeSkippedWhenTrackAlreadyKnown(t *testing.T) {
+	dir := t.TempDir()
+	playAndQuit(t, dir)
+
+	h := newHarnessWith(t, dir, 120, 40, func(h *harness) {
+		h.Send(playerEventMsg{event: trackMeta("spotify:track:phone", "Phone Song", "")})
+	})
+	if got := playerRequests(h); len(got) != 0 {
+		t.Fatalf("resume overrode the transferred track: %v", got)
+	}
+	if v := h.View(); !strings.Contains(v, "Phone Song") {
+		t.Fatalf("transferred track not shown:\n%s", v)
 	}
 }

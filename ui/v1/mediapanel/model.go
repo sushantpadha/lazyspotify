@@ -127,12 +127,17 @@ func (m *Model) activePanel() *panel {
 }
 
 func (m *Model) panelForKind(kind common.ListKind) *panel {
+	return &m.panels[m.panelIndex(kind)]
+}
+
+// panelIndex is the index of kind's panel, or the active one if there is none.
+func (m *Model) panelIndex(kind common.ListKind) int {
 	for i := range m.panels {
 		if m.panels[i].kind == kind {
-			return &m.panels[i]
+			return i
 		}
 	}
-	return m.activePanel()
+	return m.active
 }
 
 func (m *Model) focusSearch() tea.Cmd {
@@ -162,6 +167,9 @@ func (m *Model) submitSearch() tea.Cmd {
 func (m *Model) applySearch(query string) tea.Cmd {
 	m.searchQuery = query
 	m.searchInput.SetValue(query)
+	if m.activePanel().kind == common.Recent { // Recent is not searchable: search tracks
+		m.active = m.panelIndex(common.Tracks)
+	}
 	m.resetPanelsToRoot()
 	m.syncInfoContent(true)
 	return m.activePanel().Prepare(m.searchQuery)
@@ -176,9 +184,12 @@ func (m *Model) clearSearchAndReload() tea.Cmd {
 	return m.activePanel().Prepare(m.searchQuery)
 }
 
+// resetPanelsToRoot resets the searchable panels; Recent keeps its view.
 func (m *Model) resetPanelsToRoot() {
 	for i := range m.panels {
-		m.panels[i].resetToRoot()
+		if m.panels[i].kind != common.Recent {
+			m.panels[i].resetToRoot()
+		}
 	}
 }
 

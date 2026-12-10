@@ -20,9 +20,11 @@ func newSession() *session.Saver {
 
 // resumeSession loads the last session's track paused at its position, once,
 // after the player is ready. Failures are logged only: the app starts empty.
+// A track already known by then (e.g. transferred here via Spotify Connect)
+// wins over the old snapshot.
 func (m *Model) resumeSession() tea.Cmd {
 	snap, ok := m.session.TakeResume()
-	if !ok || !utils.GetConfig().Session.Resume || m.player == nil {
+	if !ok || !utils.GetConfig().Session.Resume || m.player == nil || m.playing || m.songInfo.Title != "" {
 		return nil
 	}
 	p := m.player

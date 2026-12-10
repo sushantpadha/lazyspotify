@@ -3,7 +3,6 @@
 package session
 
 import (
-	"strings"
 	"time"
 
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
@@ -78,8 +77,11 @@ func (s *Saver) OnEvent(ev models.PlayerEvent) {
 		}
 	case models.EventTypePlaying:
 		s.playing, s.played = true, true
-	case models.EventTypePaused, models.EventTypeStopped:
+	case models.EventTypePaused:
 		s.playing = false
+	case models.EventTypeStopped:
+		// The context finished: resume it from the start, not 1 s before the end.
+		s.playing, s.cur.PositionMs = false, 0
 	}
 }
 
@@ -114,7 +116,7 @@ func (s *Saver) anchor() {
 
 // keptContext keeps album and playlist contexts only, as Player.PlayTrack does.
 func keptContext(uri string) string {
-	if strings.HasPrefix(uri, "spotify:album:") || strings.HasPrefix(uri, "spotify:playlist:") {
+	if models.IsReplayableContext(uri) {
 		return uri
 	}
 	return ""

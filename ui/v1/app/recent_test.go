@@ -97,15 +97,16 @@ func TestRecentTracksRecordLiveAndSurviveRestart(t *testing.T) {
 	assertOrder(t, v, "Third Song — Some", "3h ago", "First Song — Some", "3h ago · Some Album")
 	assertGolden(t, "recent_tracks_120x40", v)
 
-	// enter on a track played alone plays it alone; on one from an album, inside it.
+	// enter on a track from an album plays it inside the album; on one played
+	// alone, alone. The cursor stayed on "First Song" while plays were recorded.
 	h.daemon.Reset()
 	h.Key("enter")
 	h.Key("P") // the library reopens on Recent
-	h.Key("down")
+	h.Key("up")
 	h.Key("enter")
 	assertPlayBodies(t, h, [][2]string{
-		{"spotify:track:three", ""},
 		{alb, "spotify:track:one"},
+		{"spotify:track:three", ""},
 	})
 
 	h2 := newHarnessIn(t, dir, 120, 40)
@@ -158,5 +159,59 @@ func assertPlayBodies(t *testing.T, h *harness, want [][2]string) {
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("play bodies = %v, want %v", got, want)
+	}
+}
+
+func TestRecentKeepsSelectionWhenPlayRecorded(t *testing.T) {
+	h := newHarness(t, 120, 40)
+	clk := useFakeClock(t, h)
+	h.Emit(playingEvent)
+	for _, n := range []string{"one", "two", "three", "four"} {
+		h.Emit(trackMeta("spotify:track:"+n, "Song "+n, ""))
+		h.listen(clk, 31*time.Second)
+	}
+	h.openRecent()
+	h.Key("down")
+	h.Key("down") // row 3: "Song two"
+
+	h.Emit(trackMeta("spotify:track:five", "Song five", ""))
+	h.listen(clk, 31*time.Second) // recorded: Recent refreshes with a new top row
+
+	h.daemon.Reset()
+	h.Key("enter")
+	assertPlayBodies(t, h, [][2]string{{"spotify:track:two", ""}})
+}
+
+func TestSearchFromRecentSearchesTracks(t *testing.T) {
+	h := newHarness(t, 120, 40)
+	clk := useFakeClock(t, h)
+	h.Emit(trackMeta("spotify:track:one", "Song one", "spotify:album:a"))
+	h.Emit(playingEvent)
+	h.listen(clk, 31*time.Second)
+	h.openRecent()
+	h.Key("R") // contexts view
+
+	h.Key("/")
+	for _, r := range "road" {
+		h.Key(string(r))
+	}
+	h.Key("enter")
+	searched := false
+	for _, r := range h.web.Requests() {
+		searched = searched || (r.Path == "/search" && r.Query.Get("q") == "road" && r.Query.Get("type") == "track")
+	}
+	if !searched {
+		t.Fatalf("search from Recent sent no track search: %v", h.web.Requests())
+	}
+	if v := h.View(); !strings.Contains(v, "Tracks") || strings.Contains(v, "Recent contexts") {
+		t.Fatalf("focus did not move to Tracks:\n%s", v)
+	}
+
+	// Recent keeps its contexts view across the search.
+	h.Key("tab")
+	h.Key("tab")
+	h.Key("tab")
+	if v := h.View(); !strings.Contains(v, "Recent contexts") {
+		t.Fatalf("search reset Recent's view:\n%s", v)
 	}
 }
