@@ -37,7 +37,7 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 
 | Lane | Slug | Phase | Notes |
 |---|---|---|---|
-| A Foundation | `foundation` | building | First. Blocks all build work. |
+| A Foundation | `foundation` | done | Harness + core/state. |
 | B Headline | `headline` | backlog | B2 needs B1. |
 | C Playback & library | `playback-library` | backlog | C1 needs a daemon change first. |
 | D UX | `ux` | backlog | |
@@ -62,30 +62,6 @@ Lane E: E2, E3 (E3 last: packages whatever landed)
 ```
 
 Day 1: A0, A1, D1, E3 skeleton. Days 2–3: lanes B/C/D in parallel. Day 4: E1, E2, polish, release.
-
----
-
-## A — Foundation
-
-### A0. Test harness: fake daemon + view snapshots  `M`
-**Why:** nothing else can be verified without it.
-- `internal/testkit/fakedaemon`: `httptest.Server` implementing the daemon endpoints the
-  app calls, with a recorder of received requests and a controllable `/events` websocket
-  (`Emit(models.PlayerEvent)`).
-- Fake Web API client behind an interface (`spotify.Client` → interface) with fixture pages.
-- Snapshot tests of `app.Model.View()` at fixed sizes (80×24, 120×40) using golden files
-  (`-update` flag).
-- **Done when:** a test boots the app model against the fake daemon, emits a `metadata`
-  event and asserts the now-playing title appears in the rendered view.
-
-### A1. `core/state`: persistent local state  `S`
-- Dir: `$XDG_STATE_HOME/lazyspotify` (fallback `~/.local/state/lazyspotify`); macOS →
-  `~/Library/Application Support/lazyspotify/state`.
-- API: `Load[T](name) (T, error)`, `Save[T](name, v)`. Atomic writes (temp file + rename),
-  `0600`, a `version` field, corrupt file → moved to `<name>.corrupt-<ts>` (mirror the
-  existing file token store behaviour).
-- **Done when:** concurrent `Save` calls never produce a torn file (test with goroutines),
-  and a corrupt file is quarantined and an empty value is returned.
 
 ---
 
