@@ -38,7 +38,7 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 | Lane | Slug | Phase | Notes |
 |---|---|---|---|
 | A Foundation | `foundation` | done | Harness + core/state. |
-| B Headline | `headline` | building | B2 needs B1. |
+| B Headline | `headline` | done | Recent panel, resume, visualizer. |
 | C Playback & library | `playback-library` | backlog | C1 needs a daemon change first. |
 | D UX | `ux` | backlog | |
 | E Robustness & shipping | `shipping` | backlog | E3 last: packages whatever landed. |
@@ -62,46 +62,6 @@ Lane E: E2, E3 (E3 last: packages whatever landed)
 ```
 
 Day 1: A0, A1, D1, E3 skeleton. Days 2–3: lanes B/C/D in parallel. Day 4: E1, E2, polish, release.
-
----
-
-## B — The headline features
-
-### B1. Play history + "Recent" panel  `M`
-- Hook `applyPlayerEvent` (`EventTypeMetadata`) → `history.Record(entry)`: `uri`,
-  `context_uri`, name, artists, album, `played_at`.
-- Only count a play after 30 s or 50% of the track (whichever first). Use `playing`/`seek`
-  events and a ticker, not the metadata event alone.
-- Context names: the metadata event has the album name but not the playlist name. When
-  playback starts from the UI, stash `{context_uri → display name}` and look it up when recording.
-- New `common.Recent` list kind, added as a 5th panel. Two sub-views toggled with `tab`:
-  **Tracks** (deduped, most recent first) and **Contexts** (albums/playlists most recently
-  played from). `enter` replays via the existing `PlayTrack(uri, contextURI)`.
-- Cap at 500 entries (config `history.max_entries`); `history.enabled: false` disables
-  recording entirely.
-- **Done when:** fake-daemon test plays 3 tracks (one skipped under 30 s) → panel shows 2,
-  in the right order, and survives a restart.
-
-### B2. Resume last session  `S`  (needs B1)
-- On clean quit (and every 15 s while playing), save `{uri, context_uri, position_ms}`.
-- On startup, once the daemon is ready: `Play(context, skip_to=uri, paused=true)` then
-  `Seek(position)`. The user presses play to continue.
-- Config `session.resume: true|false`. Never auto-start audio.
-- **Done when:** test asserts the exact daemon request sequence and that no `resume`
-  request is sent.
-
-### B3. Visualizer strip (cava)  `M`
-- New package `ui/v1/visualizer`. Spawn `cava -p <generated cfg>` with
-  `[output] method=raw, raw_target=/dev/stdout, data_format=ascii, ascii_max_range=8`
-  and `bars` = terminal width / 2. Parse lines → `[]int` → `tea.Msg`.
-- Render one or two rows of `▁▂▃▄▅▆▇█` as a layer above the help line in `app/view.go`.
-  Hide it when the terminal is too short.
-- Lifecycle: start lazily, kill on quit (no orphans; use process groups). Restart with new
-  bar count on resize (debounced). When paused, freeze the frame and stop the redraw tick.
-- If `cava` isn't in `PATH`, disable silently, with one log line and a hint in `?` help.
-- Config: `visualizer.enabled`, `height` (1–3), `fps` (cap 30), `color`.
-- **Done when:** a fake `cava` script in testdata drives a golden snapshot. Killing the app
-  leaves no `cava` process (test with `pgrep` in an integration test, skipped if not Linux).
 
 ---
 

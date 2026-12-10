@@ -7,7 +7,7 @@ Branch: t/b01-config-and-keys
 - `core/utils/app_config.go`: add `history.enabled` (true), `history.max_entries` (500),
   `session.resume` (true), `visualizer.enabled` (true), `visualizer.fps` (20, clamp 1–30), with
   defaults in the default config file content and viper defaults.
-- A test seam: e.g. `utils.SetConfigForTest(t, cfg)` (restores on cleanup) or equivalent, so any
+- A test seam: e.g. `utils.SetConfig(cfg) (restore func())` (restores on cleanup) or equivalent, so any
   package's tests can run with a chosen config and never read the user's config file.
 - `ui/v1/common/keys.go`: bindings `R` "recent: tracks/contexts" and `v` "visualizer". Bound only,
   no behaviour yet. Add `R` to the key table in `CLAUDE.md` (feature B1).
