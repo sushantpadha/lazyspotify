@@ -13,7 +13,11 @@ import (
 )
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	_, cmd := m.update(msg)
+	return m, tea.Batch(cmd, m.visualizer.SetPlaying(m.playing))
+}
 
+func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if cmd, handled := m.handleShellInput(msg); handled {
 		return m, cmd
 	}

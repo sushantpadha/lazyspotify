@@ -29,6 +29,7 @@ func (m *Model) View() tea.View {
 	helpKeys.Visualizer = m.visualizer.HelpBinding(helpKeys.Visualizer)
 	helpLine := helpStyle.Width(m.width).Align(lipgloss.Center).Render(m.help.View(helpKeys))
 	if m.viewportTooSmall(mediaCenterView, helpLine) {
+		m.visualizer.View(m.width, 0) // no room: lets the visualizer stop cava
 		return tea.NewView(m.smallViewportView(mediaCenterView, helpLine))
 	}
 	modelView := lipgloss.NewStyle().Width(m.width).Height(m.height).Align(lipgloss.Center, lipgloss.Center).Render(mediaCenterView)

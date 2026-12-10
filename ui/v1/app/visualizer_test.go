@@ -1,6 +1,9 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,10 +30,41 @@ func TestVisualizerFreezesWhilePaused(t *testing.T) {
 	h.Frame()
 	first := strip(h.View())
 	h.Emit(models.PlayerEvent{Type: models.EventTypePaused})
-	h.Frame() // the fake's second frame differs from the first
+	if n := cavaChildren(t); n != 0 {
+		t.Fatalf("%d cava processes left while paused", n)
+	}
 	if got := strip(h.View()); got != first {
 		t.Fatalf("strip changed while paused:\n%s\nwas:\n%s", got, first)
 	}
+	h.Emit(playing())
+	if n := cavaChildren(t); n != 1 {
+		t.Fatalf("%d cava processes after resuming, want 1", n)
+	}
+	h.Frame()
+}
+
+// cavaChildren counts live cava processes started by this test binary.
+func cavaChildren(t *testing.T) int {
+	t.Helper()
+	stats, err := filepath.Glob("/proc/[0-9]*/stat")
+	if err != nil || len(stats) == 0 {
+		t.Skip("needs /proc")
+	}
+	n := 0
+	for _, p := range stats {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		s := string(raw)
+		comm := s[strings.IndexByte(s, '(')+1 : strings.LastIndexByte(s, ')')]
+		// Fields after "(comm)": state ppid ...
+		f := strings.Fields(s[strings.LastIndexByte(s, ')')+1:])
+		if comm == "cava" && len(f) > 1 && f[0] != "Z" && f[1] == strconv.Itoa(os.Getpid()) {
+			n++
+		}
+	}
+	return n
 }
 
 // strip returns the two rows above the help line.
