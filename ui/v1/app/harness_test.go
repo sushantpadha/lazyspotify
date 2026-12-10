@@ -54,6 +54,8 @@ type harness struct {
 	web    *fakewebapi.Server
 	events chan tea.Msg // results of the background waitForPlayerEvent cmd
 	frames chan tea.Msg // results of the background visualizer readFrame cmds
+	// startup holds the requests made during startup, before the harness's Reset.
+	startup []fakedaemon.Request
 }
 
 func newHarness(t *testing.T, w, h int) *harness {
@@ -64,6 +66,12 @@ func newHarness(t *testing.T, w, h int) *harness {
 // newHarnessIn uses dir for HOME, config and state, so a second harness on the
 // same dir sees what the first one saved.
 func newHarnessIn(t *testing.T, dir string, w, h int) *harness {
+	t.Helper()
+	return newHarnessWith(t, dir, w, h, nil)
+}
+
+// newHarnessWith runs setup (if any) just before startup, e.g. to force daemon statuses.
+func newHarnessWith(t *testing.T, dir string, w, h int, setup func(*harness)) *harness {
 	t.Helper()
 	if !strings.HasPrefix(os.Getenv("PATH"), fakeCavaDir(t)+string(os.PathListSeparator)) {
 		t.Setenv("PATH", "")
@@ -89,11 +97,15 @@ func newHarnessIn(t *testing.T, dir string, w, h int) *harness {
 		t.Fatalf("event socket never connected: %v", err)
 	}
 	hs.Send(tea.WindowSizeMsg{Width: w, Height: h})
+	if setup != nil {
+		setup(hs)
+	}
 	// What Init's start cmd returns on success; start() itself is bypassed.
 	hs.Send(startupCompleteMsg{})
 	if !hs.m.playerReady {
 		t.Fatal("player not ready after startup")
 	}
+	hs.startup = hs.daemon.Requests()
 	hs.daemon.Reset()
 	return hs
 }

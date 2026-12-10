@@ -96,6 +96,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.mediaCenter.TickPlayer(m.playing)
 		return ticker.DoTickFast(), true
 	case ticker.TickMsg:
+		m.session.Tick(m.player.Shuffled())
 		return tea.Batch(m.mediaCenter.TickDisplay(), m.playRecorded(m.history.Tick())), true
 	case ticker.TickMsgVolume:
 		m.mediaCenter.HideVolume()
@@ -119,7 +120,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.deviceAuth = nil
 		m.playerReady = true
 		m.updatePlayerStatus()
-		return nil, true
+		return m.resumeSession(), true
 	case playerReadyErrMsg:
 		return m.setFatalError(fmt.Errorf("librespot daemon did not become ready: %w", msg.err)), true
 	case daemonRestartErrMsg:
@@ -130,6 +131,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		return m.setFatalError(err), true
 	case playerEventMsg:
 		m.applyPlayerEvent(msg.event)
+		m.session.OnEvent(msg.event)
 		m.updatePlayerStatus()
 		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event))), true
 	case playerEventsClosedMsg:

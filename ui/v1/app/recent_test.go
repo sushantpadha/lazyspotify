@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dubeyKartikay/lazyspotify/core/history"
+	"github.com/dubeyKartikay/lazyspotify/core/session"
 	"github.com/dubeyKartikay/lazyspotify/core/ticker"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 )
@@ -26,6 +27,9 @@ func useFakeClock(t *testing.T, h *harness) *fakeClock {
 		t.Fatal(err)
 	}
 	h.m.history = tr
+	if h.m.session, err = session.New(c.now); err != nil {
+		t.Fatal(err)
+	}
 	return c
 }
 

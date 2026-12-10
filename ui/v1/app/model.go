@@ -19,6 +19,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/core/history"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	coreplayer "github.com/dubeyKartikay/lazyspotify/core/player"
+	"github.com/dubeyKartikay/lazyspotify/core/session"
 	"github.com/dubeyKartikay/lazyspotify/core/ticker"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
@@ -44,6 +45,7 @@ type Model struct {
 	keys               common.AppKeyMap
 	requestHandlers    map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd
 	history            *history.Tracker
+	session            *session.Saver
 	visualizer         *visualizer.Model
 }
 
@@ -113,6 +115,7 @@ func NewModel() *Model {
 		help:        newHelpModel(),
 		keys:        keys,
 		history:     newHistory(),
+		session:     newSession(),
 		visualizer:  visualizer.New(),
 	}
 	model.requestHandlers = map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd{
@@ -172,6 +175,7 @@ func (m *Model) setSize(width, height int) {
 
 func (m *Model) shutdown() {
 	m.visualizer.Stop()
+	m.session.Save(m.player.Shuffled())
 	if m.player == nil {
 		return
 	}
