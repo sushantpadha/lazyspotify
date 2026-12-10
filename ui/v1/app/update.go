@@ -59,12 +59,15 @@ func (m *Model) handleShellInput(msg tea.Msg) (tea.Cmd, bool) {
 		}
 	case tea.WindowSizeMsg:
 		m.setSize(msg.Width, msg.Height)
-		return nil, true
+		return m.visualizer.Resize(msg.Width), true
 	}
 	return nil, false
 }
 
 func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
+	if cmd, ok := m.visualizer.Update(msg, m.playing); ok {
+		return cmd, true
+	}
 	switch msg := msg.(type) {
 	case deviceAuthMsg:
 		if m.playerReady {
@@ -193,6 +196,8 @@ func (m *Model) handleTransportInput(msg tea.Msg, centerCmd tea.Cmd) (tea.Cmd, b
 		return tea.Batch(m.incrementVolumeCmd(), centerCmd), true
 	case key.Matches(keyMsg, m.keys.Shuffle):
 		return tea.Batch(m.shuffleCmd(), centerCmd), true
+	case key.Matches(keyMsg, m.keys.Visualizer):
+		return tea.Batch(m.visualizer.Toggle(), centerCmd), true
 	}
 
 	return nil, false
