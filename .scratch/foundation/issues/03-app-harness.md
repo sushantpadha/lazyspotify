@@ -1,6 +1,6 @@
 # 03 App harness + golden snapshots
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/a03-app-harness
 Blocked by: 01, 02
 
