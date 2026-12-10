@@ -52,6 +52,7 @@ type saved struct {
 
 type process struct {
 	cmd    *exec.Cmd
+	pipe   *os.File // read end of cava's stdout; ours, so Wait never closes it under a Scan
 	out    *bufio.Scanner
 	config string
 }
@@ -60,10 +61,14 @@ type Model struct {
 	available bool // config allows it and cava is on PATH
 	on        bool // user toggle
 	width     int
-	bars      []int
-	gen       int // bumps on every start/stop so stale frames are dropped
+	bars      []int // last frame; kept while cava is stopped so the strip freezes
+	wantBars  int   // bar count cava was started with
+	gen       int   // bumps on every start/stop so stale frames are dropped
 	resizeSeq int
 	proc      *process
+	playing   bool
+	hidden    bool // the last View had no room for the strip
+	failed    bool // cava exited or failed to start; no restart until toggled
 }
 
 // New reads config and the saved toggle. Missing cava logs once and leaves
@@ -111,20 +116,37 @@ func (m *Model) Toggle() tea.Cmd {
 		m.Stop()
 		return nil
 	}
-	return m.start()
+	m.failed = false
+	return m.sync()
+}
+
+// SetPlaying runs cava only while playing and the strip is shown (as of the
+// last View); otherwise it stops cava and the strip freezes on its last frame.
+// Call it after every Update.
+func (m *Model) SetPlaying(playing bool) tea.Cmd {
+	m.playing = playing
+	return m.sync()
+}
+
+func (m *Model) sync() tea.Cmd {
+	want := m.On() && m.playing && !m.hidden && !m.failed
+	switch {
+	case want && m.proc == nil:
+		return m.start()
+	case !want && m.proc != nil:
+		m.kill()
+	}
+	return nil
 }
 
 // Resize starts cava on the first size and restarts it, debounced, when the
 // bar count changes.
 func (m *Model) Resize(width int) tea.Cmd {
 	m.width = width
-	if !m.On() {
-		return nil
-	}
 	if m.proc == nil {
-		return m.start()
+		return m.sync()
 	}
-	if barCount(width) == len(m.bars) {
+	if barCount(width) == m.wantBars {
 		return nil
 	}
 	m.resizeSeq++
@@ -132,8 +154,8 @@ func (m *Model) Resize(width int) tea.Cmd {
 	return tea.Tick(debounce, func(time.Time) tea.Msg { return restartMsg{seq: seq} })
 }
 
-// Update handles the package's own messages. While paused, frames are read
-// but dropped so the strip freezes.
+// Update handles the package's own messages. Frames arriving while paused
+// are dropped so the strip freezes.
 func (m *Model) Update(msg tea.Msg, playing bool) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case FrameMsg:
@@ -148,22 +170,25 @@ func (m *Model) Update(msg tea.Msg, playing bool) (tea.Cmd, bool) {
 		if msg.gen == m.gen && m.proc != nil {
 			logger.Log.Warn().Err(msg.err).Msg("cava exited; visualizer stopped")
 			m.Stop()
+			m.failed = true
 		}
 		return nil, true
 	case restartMsg:
-		if msg.seq != m.resizeSeq || !m.On() {
+		if msg.seq != m.resizeSeq || m.proc == nil {
 			return nil, true
 		}
-		m.Stop()
+		m.kill()
 		return m.start(), true
 	}
 	return nil, false
 }
 
 // View renders the strip centered in width, or "" when off or when fewer
-// than two rows are free.
+// than two rows are free. It records whether the strip had room, for
+// SetPlaying.
 func (m *Model) View(width, freeRows int) string {
-	if !m.On() || m.proc == nil || freeRows < rows {
+	m.hidden = freeRows < rows
+	if !m.On() || len(m.bars) == 0 || m.hidden {
 		return ""
 	}
 	top := make([]string, len(m.bars))
@@ -181,10 +206,16 @@ func (m *Model) View(width, freeRows int) string {
 	return lipgloss.NewStyle().Width(width).Align(lipgloss.Center).Foreground(lipgloss.Green).Render(strip)
 }
 
-// Stop kills cava's process group and waits for it. Safe to call repeatedly.
+// Stop kills cava's process group, waits for it and clears the strip. Safe
+// to call repeatedly.
 func (m *Model) Stop() {
-	m.gen++
+	m.kill()
 	m.bars = nil
+}
+
+// kill stops cava but keeps the last frame.
+func (m *Model) kill() {
+	m.gen++
 	p := m.proc
 	m.proc = nil
 	if p == nil {
@@ -192,6 +223,7 @@ func (m *Model) Stop() {
 	}
 	kill(p.cmd)
 	_ = p.cmd.Wait()
+	_ = p.pipe.Close() // unblocks a readFrame still in Scan
 	_ = os.Remove(p.config)
 }
 
@@ -201,14 +233,16 @@ func (m *Model) start() tea.Cmd {
 		return nil
 	}
 	m.gen++
-	m.bars = make([]int, n)
 	p, err := startCava(n, utils.GetConfig().Visualizer.FPS)
 	if err != nil {
 		logger.Log.Warn().Err(err).Msg("failed to start cava")
-		m.bars = nil
+		m.failed = true
 		return nil
 	}
-	m.proc = p
+	m.proc, m.wantBars = p, n
+	if len(m.bars) != n {
+		m.bars = make([]int, n)
+	}
 	return readFrame(p, m.gen)
 }
 
@@ -230,15 +264,22 @@ func startCava(bars, fps int) (*process, error) {
 
 	cmd := exec.Command("cava", "-p", f.Name())
 	setProcAttr(cmd)
-	out, err := cmd.StdoutPipe()
+	// An os.Pipe rather than StdoutPipe: Wait would close StdoutPipe's reader
+	// while readFrame may still be scanning it, which os/exec forbids.
+	r, w, err := os.Pipe()
 	if err == nil {
+		cmd.Stdout = w
 		err = cmd.Start()
+		_ = w.Close()
+		if err != nil {
+			_ = r.Close()
+		}
 	}
 	if err != nil {
 		_ = os.Remove(f.Name())
 		return nil, err
 	}
-	return &process{cmd: cmd, out: bufio.NewScanner(out), config: f.Name()}, nil
+	return &process{cmd: cmd, pipe: r, out: bufio.NewScanner(r), config: f.Name()}, nil
 }
 
 // readFrame blocks until cava prints the next frame line.

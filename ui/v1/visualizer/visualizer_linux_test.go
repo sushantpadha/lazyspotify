@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	tea "charm.land/bubbletea/v2"
 )
 
 // groupMembers lists live (non-zombie) PIDs in process group pgid.
@@ -39,11 +41,41 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 
 func TestStopKillsProcessGroup(t *testing.T) {
 	m := withFakeCava(t)
-	read := m.Resize(120)
-	frame(t, m, func() any { return read() })
+	frame(t, m, play(m, 120))
 	pgid := m.proc.cmd.Process.Pid
 	waitFor(t, "fake cava's child", func() bool { return len(groupMembers(pgid)) >= 2 })
 
 	m.Stop()
 	waitFor(t, "process group to die", func() bool { return len(groupMembers(pgid)) == 0 })
+}
+
+func TestPauseOrHideFreezesAndStopsCava(t *testing.T) {
+	m := withFakeCava(t)
+	frame(t, m, play(m, 120))
+	shown := m.View(120, 2)
+
+	for _, tc := range []struct {
+		name string
+		stop func() tea.Cmd
+	}{
+		{"paused", func() tea.Cmd { return m.SetPlaying(false) }},
+		{"hidden", func() tea.Cmd { m.View(120, 1); return m.SetPlaying(true) }},
+	} {
+		pgid := m.proc.cmd.Process.Pid
+		if tc.stop() != nil {
+			t.Fatalf("%s: stopping returned a cmd", tc.name)
+		}
+		if m.proc != nil || len(groupMembers(pgid)) != 0 {
+			t.Fatalf("%s: cava still running", tc.name)
+		}
+		if got := m.View(120, 2); got != shown {
+			t.Fatalf("%s: strip not frozen:\n%s\nwas:\n%s", tc.name, got, shown)
+		}
+		read := m.SetPlaying(true) // playing and shown again
+		if read == nil || m.proc == nil {
+			t.Fatalf("%s: cava not restarted", tc.name)
+		}
+		frame(t, m, func() any { return read() })
+		shown = m.View(120, 2)
+	}
 }

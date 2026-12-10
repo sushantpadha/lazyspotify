@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 
@@ -43,17 +44,57 @@ func frame(t *testing.T, m *Model, read func() any) FrameMsg {
 	return msg
 }
 
+// play sizes m and starts cava as playback starts.
+func play(m *Model, width int) func() any {
+	m.Resize(width)
+	read := m.SetPlaying(true)
+	return func() any { return read() }
+}
+
 func TestResizeRestartsWithNewBarCount(t *testing.T) {
 	m := withFakeCava(t)
-	read := m.Resize(120)
-	if f := frame(t, m, func() any { return read() }); len(f.bars) != 60 {
+	read := play(m, 120)
+	if f := frame(t, m, read); len(f.bars) != 60 {
 		t.Fatalf("bars = %d, want 60", len(f.bars))
 	}
 	if m.Resize(60) == nil {
 		t.Fatal("no debounce scheduled for a new bar count")
 	}
-	read, _ = m.Update(restartMsg{seq: m.resizeSeq}, true)
-	if f := frame(t, m, func() any { return read() }); len(f.bars) != 30 {
+	next, _ := m.Update(restartMsg{seq: m.resizeSeq}, true)
+	if f := frame(t, m, func() any { return next() }); len(f.bars) != 30 {
 		t.Fatalf("bars after resize = %d, want 30", len(f.bars))
+	}
+}
+
+// A cava that sends a different bar count than asked must not be restarted on
+// every resize.
+func TestResizeComparesRequestedBarCount(t *testing.T) {
+	t.Setenv("FAKE_CAVA_BARS", "10")
+	m := withFakeCava(t)
+	if f := frame(t, m, play(m, 120)); len(f.bars) != 10 {
+		t.Fatalf("bars = %d, want the fake's 10", len(f.bars))
+	}
+	if m.Resize(121) != nil {
+		t.Fatal("restart scheduled although the requested bar count is unchanged")
+	}
+}
+
+// Stop must not race a readFrame blocked on cava's output: the read ends
+// with stoppedMsg once cava is killed.
+func TestStopWhileReading(t *testing.T) {
+	m := withFakeCava(t)
+	read := play(m, 120)
+	frame(t, m, read)
+	frame(t, m, read) // the fake idles after its second frame
+	got := make(chan any, 1)
+	go func() { got <- read() }()
+	m.Stop()
+	select {
+	case msg := <-got:
+		if _, ok := msg.(stoppedMsg); !ok {
+			t.Fatalf("got %T, want stoppedMsg", msg)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("blocked read never returned after Stop")
 	}
 }
