@@ -1,0 +1,20 @@
+[
+ {
+  "id": "ar01",
+  "name": "Artist 01",
+  "uri": "spotify:artist:ar01",
+  "type": "artist"
+ },
+ {
+  "id": "ar02",
+  "name": "Artist 02",
+  "uri": "spotify:artist:ar02",
+  "type": "artist"
+ },
+ {
+  "id": "ar03",
+  "name": "Artist 03",
+  "uri": "spotify:artist:ar03",
+  "type": "artist"
+ }
+]

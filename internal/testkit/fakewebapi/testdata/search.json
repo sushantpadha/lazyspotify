@@ -1,0 +1,129 @@
+{
+ "tracks": [
+  {
+   "type": "track",
+   "id": "found01",
+   "name": "Track 01",
+   "uri": "spotify:track:found01",
+   "duration_ms": 180000,
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ],
+   "album": {
+    "id": "al01",
+    "name": "Album 01",
+    "uri": "spotify:album:al01"
+   }
+  },
+  {
+   "type": "track",
+   "id": "found02",
+   "name": "Track 02",
+   "uri": "spotify:track:found02",
+   "duration_ms": 180000,
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ],
+   "album": {
+    "id": "al01",
+    "name": "Album 01",
+    "uri": "spotify:album:al01"
+   }
+  },
+  {
+   "type": "track",
+   "id": "found03",
+   "name": "Track 03",
+   "uri": "spotify:track:found03",
+   "duration_ms": 180000,
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ],
+   "album": {
+    "id": "al01",
+    "name": "Album 01",
+    "uri": "spotify:album:al01"
+   }
+  }
+ ],
+ "playlists": [
+  {
+   "id": "pl01",
+   "name": "Playlist 01",
+   "uri": "spotify:playlist:pl01",
+   "owner": {
+    "id": "testuser",
+    "display_name": "Test User"
+   },
+   "tracks": {
+    "total": 3
+   }
+  },
+  {
+   "id": "pl02",
+   "name": "Playlist 02",
+   "uri": "spotify:playlist:pl02",
+   "owner": {
+    "id": "testuser",
+    "display_name": "Test User"
+   },
+   "tracks": {
+    "total": 3
+   }
+  }
+ ],
+ "albums": [
+  {
+   "id": "al01",
+   "name": "Album 01",
+   "uri": "spotify:album:al01",
+   "album_type": "album",
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ]
+  },
+  {
+   "id": "al02",
+   "name": "Album 02",
+   "uri": "spotify:album:al02",
+   "album_type": "album",
+   "artists": [
+    {
+     "id": "ar01",
+     "name": "Artist 01",
+     "uri": "spotify:artist:ar01"
+    }
+   ]
+  }
+ ],
+ "artists": [
+  {
+   "id": "ar01",
+   "name": "Artist 01",
+   "uri": "spotify:artist:ar01",
+   "type": "artist"
+  },
+  {
+   "id": "ar02",
+   "name": "Artist 02",
+   "uri": "spotify:artist:ar02",
+   "type": "artist"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+[
+ {
+  "id": "al01",
+  "name": "Album 01",
+  "uri": "spotify:album:al01",
+  "album_type": "album",
+  "artists": [
+   {
+    "id": "ar01",
+    "name": "Artist 01",
+    "uri": "spotify:artist:ar01"
+   }
+  ]
+ },
+ {
+  "id": "al02",
+  "name": "Album 02",
+  "uri": "spotify:album:al02",
+  "album_type": "album",
+  "artists": [
+   {
+    "id": "ar01",
+    "name": "Artist 01",
+    "uri": "spotify:artist:ar01"
+   }
+  ]
+ },
+ {
+  "id": "al03",
+  "name": "Album 03",
+  "uri": "spotify:album:al03",
+  "album_type": "album",
+  "artists": [
+   {
+    "id": "ar01",
+    "name": "Artist 01",
+    "uri": "spotify:artist:ar01"
+   }
+  ]
+ }
+]

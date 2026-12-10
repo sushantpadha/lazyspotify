@@ -1,0 +1,44 @@
+[
+ {
+  "type": "track",
+  "id": "altrack01",
+  "name": "Track 01",
+  "uri": "spotify:track:altrack01",
+  "duration_ms": 180000,
+  "artists": [
+   {
+    "id": "ar01",
+    "name": "Artist 01",
+    "uri": "spotify:artist:ar01"
+   }
+  ]
+ },
+ {
+  "type": "track",
+  "id": "altrack02",
+  "name": "Track 02",
+  "uri": "spotify:track:altrack02",
+  "duration_ms": 180000,
+  "artists": [
+   {
+    "id": "ar01",
+    "name": "Artist 01",
+    "uri": "spotify:artist:ar01"
+   }
+  ]
+ },
+ {
+  "type": "track",
+  "id": "altrack03",
+  "name": "Track 03",
+  "uri": "spotify:track:altrack03",
+  "duration_ms": 180000,
+  "artists": [
+   {
+    "id": "ar01",
+    "name": "Artist 01",
+    "uri": "spotify:artist:ar01"
+   }
+  ]
+ }
+]
