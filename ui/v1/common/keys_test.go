@@ -47,3 +47,15 @@ func hasHelpEntry(rows [][]key.Binding, keyLabel, desc string) bool {
 	}
 	return false
 }
+
+func TestHeadlineBindings(t *testing.T) {
+	k := NewAppKeyMap()
+	for _, tt := range []struct {
+		b         key.Binding
+		key, desc string
+	}{{k.Recent, "R", "recent: tracks/contexts"}, {k.Visualizer, "v", "visualizer"}} {
+		if h := tt.b.Help(); h.Key != tt.key || h.Desc != tt.desc || len(tt.b.Keys()) != 1 || tt.b.Keys()[0] != tt.key {
+			t.Errorf("binding = %v %#v, want key %q desc %q", tt.b.Keys(), h, tt.key, tt.desc)
+		}
+	}
+}

@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -645,4 +646,78 @@ func validConfig() AppConfig {
 	cfg := getDefaultAppConfig()
 	cfg.Auth.ClientID = "configured-client-id"
 	return cfg
+}
+
+func writeTestConfig(t *testing.T, content string) {
+	t.Helper()
+	homeDir := t.TempDir()
+	t.Setenv("HOME", homeDir)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(homeDir, ".config"))
+	if content == "" {
+		return
+	}
+	if err := EnsureExists(getConfigDir()); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(getConfigDir(), appConfigFileName), []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoadConfigHeadlineDefaults(t *testing.T) {
+	writeTestConfig(t, "")
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.History.Enabled || cfg.History.MaxEntries != 500 || !cfg.Session.Resume ||
+		!cfg.Visualizer.Enabled || cfg.Visualizer.FPS != 20 {
+		t.Fatalf("headline defaults = %+v %+v %+v", cfg.History, cfg.Session, cfg.Visualizer)
+	}
+	got, _ := os.ReadFile(filepath.Join(getConfigDir(), appConfigFileName))
+	for _, k := range []string{"history:", "max_entries: 500", "session:", "resume: true", "visualizer:", "fps: 20"} {
+		if !strings.Contains(string(got), k) {
+			t.Fatalf("default config file missing %q:\n%s", k, got)
+		}
+	}
+}
+
+func TestLoadConfigHeadlineOverrides(t *testing.T) {
+	writeTestConfig(t, "history:\n  enabled: false\n  max_entries: 7\nsession:\n  resume: false\nvisualizer:\n  enabled: false\n  fps: 12\n")
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.History.Enabled || cfg.History.MaxEntries != 7 || cfg.Session.Resume ||
+		cfg.Visualizer.Enabled || cfg.Visualizer.FPS != 12 {
+		t.Fatalf("headline overrides = %+v %+v %+v", cfg.History, cfg.Session, cfg.Visualizer)
+	}
+}
+
+func TestLoadConfigClampsVisualizerFPS(t *testing.T) {
+	for _, tt := range []struct{ in, want int }{{0, 1}, {-5, 1}, {1, 1}, {30, 30}, {120, 30}} {
+		writeTestConfig(t, fmt.Sprintf("visualizer:\n  fps: %d\n", tt.in))
+		cfg, err := LoadConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Visualizer.FPS != tt.want {
+			t.Errorf("fps %d -> %d, want %d", tt.in, cfg.Visualizer.FPS, tt.want)
+		}
+	}
+}
+
+func TestSetConfigForTestRestores(t *testing.T) {
+	before := GetConfig()
+	t.Run("override", func(t *testing.T) {
+		cfg := GetConfig()
+		cfg.History.MaxEntries = 3
+		SetConfigForTest(t, cfg)
+		if got := GetConfig().History.MaxEntries; got != 3 {
+			t.Fatalf("GetConfig().History.MaxEntries = %d, want 3", got)
+		}
+	})
+	if got := GetConfig(); got.History.MaxEntries != before.History.MaxEntries {
+		t.Fatalf("config not restored: max_entries = %d, want %d", got.History.MaxEntries, before.History.MaxEntries)
+	}
 }
