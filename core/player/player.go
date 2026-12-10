@@ -68,6 +68,15 @@ func (p *Player) requireLibrespot() (*librespot.Librespot, error) {
 }
 
 func (p *Player) PlayTrack(ctx context.Context, uri string, contextURI string) error {
+	return p.play(ctx, uri, contextURI, false)
+}
+
+// LoadTrack is PlayTrack, but leaves the daemon paused on the track.
+func (p *Player) LoadTrack(ctx context.Context, uri string, contextURI string) error {
+	return p.play(ctx, uri, contextURI, true)
+}
+
+func (p *Player) play(ctx context.Context, uri string, contextURI string, paused bool) error {
 	l, err := p.requireLibrespot()
 	if err != nil {
 		return err
@@ -79,8 +88,8 @@ func (p *Player) PlayTrack(ctx context.Context, uri string, contextURI string) e
 		skipToURI = uri
 	}
 
-	logger.Log.Info().Str("uri", uri).Str("context_uri", contextURI).Str("play_uri", playURI).Str("skip_to_uri", skipToURI).Msg("playing track")
-	res := l.Client.Play(ctx, playURI, skipToURI, false)
+	logger.Log.Info().Str("uri", uri).Str("context_uri", contextURI).Str("play_uri", playURI).Str("skip_to_uri", skipToURI).Bool("paused", paused).Msg("playing track")
+	res := l.Client.Play(ctx, playURI, skipToURI, paused)
 	if res >= 400 {
 		return fmt.Errorf("failed to play track: daemon returned status %d", res)
 	}

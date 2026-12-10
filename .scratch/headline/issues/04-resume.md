@@ -1,6 +1,6 @@
 # 04 Resume last session
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/b04-resume
 Blocked by: 01, 03
 
