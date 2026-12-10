@@ -15,7 +15,7 @@ and update its status table when a lane changes phase.
 - **Keys are pre-allocated** (table below). A feature binds only its own key.
 - **On-disk state goes through `core/state`** (A1). Every persisted file uses its `Load`/`Save`.
 - **Every ticket ships tests** at the fake-daemon / view-snapshot seam (A0) once it exists. `make build` and `go test ./...` pass before a ticket is done.
-- **Branches**: one per ticket, `t/<lane><NN>-<slug>`. `/implement-spec` runs land on an integration branch `lane/<lane>`.
+- **Branches**: one per ticket, `t/<lane><NN>-<slug>`, built by a subagent in its own worktree and merged into the lane's integration branch `lane/<lane-slug>`. See the per-lane flow in the roadmap.
 
 ### Key allocation (free in `common/keys.go`)
 

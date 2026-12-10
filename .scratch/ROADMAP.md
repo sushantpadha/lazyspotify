@@ -6,18 +6,30 @@ then superseded by the lane's spec and tickets in `.scratch/<lane-slug>/`.
 
 ## Per-lane flow
 
-Run one lane at a time through the planning steps, in a single unbroken context window:
+Roles: the **user** decides features and UX only. The **orchestrator** (main Opus session)
+owns everything technical: reading the code, specs, tickets, ADRs, glossary, delegation,
+merging and review. Codebase questions never go to the user.
 
-1. **Grill**: `/grill-with-docs`, opening with the lane's backlog section below. Settled terms land in `GLOSSARY.md`, hard-to-reverse decisions in `docs/adr/`. Detour through `/prototype` for any question that needs a runnable answer.
-2. **Spec**: `/to-spec` → `.scratch/<lane-slug>/spec.md`. Test seam: the A0 fake daemon + view snapshots, unless the spec argues otherwise.
-3. **Tickets**: `/to-tickets` → `.scratch/<lane-slug>/issues/NN-<slug>.md`.
-4. **Build**: `/implement` per ticket with `/clear` between (chains: A, B1→B2), or `/implement-spec` for a lane of independent tickets (C2–C5, D). Both end in `/code-review`.
-5. **Retro**: `/retro` in the build session, feeding lessons into `CLAUDE.md` before the next lane starts.
+1. **Grill** (user + orchestrator): `/grilling`, opened with the lane's backlog section.
+   Feature and behaviour questions only: what it does, keys, edge cases the user would notice,
+   what's in or out. The orchestrator answers anything technical itself from the code.
+   `/prototype` only when the user needs to see a UI to decide. Lane A skips this step:
+   it is pure plumbing, so the orchestrator specs it directly.
+2. **Spec + tickets** (orchestrator): write `.scratch/<lane-slug>/spec.md` and
+   `issues/NN-<slug>.md` per `docs/agents/issue-tracker.md`, with `Blocked by:` lines.
+   Terms go in `GLOSSARY.md`, hard-to-reverse choices in `docs/adr/` (`/domain-modeling`).
+   User skims the spec and says go.
+3. **Build** (orchestrator + subagents, no user): branch `lane/<lane-slug>` from `main`.
+   One subagent per ticket, `isolation: worktree`, branch `t/<lane><NN>-<slug>`, working
+   test-first (`/tdd`). Unblocked tickets run in parallel, chains run in order. Each ticket
+   is done when `make build` and `go test ./...` pass in its worktree. The orchestrator
+   merges each ticket into the lane branch and re-runs the tests.
+4. **Review** (orchestrator): `/code-review` on `main...lane/<lane-slug>`, fix findings via
+   subagents, then hand the user a short "try this" list to check the features by hand.
+5. **Land + retro**: user OKs, lane branch merges to `main`. Orchestrator writes lessons
+   into `CLAUDE.md`, sets the lane to `done` and deletes its backlog section.
 
 Planning of the next lane may overlap with building the current one; building waits on Foundation.
-
-A lane is done when every ticket is resolved and its backlog section below is deleted.
-Delete this backlog section entirely once all lanes have specs; keep the flow and status table.
 
 ## Lane status
 
@@ -25,7 +37,7 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 
 | Lane | Slug | Phase | Notes |
 |---|---|---|---|
-| A Foundation | `foundation` | backlog | First. Blocks all build work. |
+| A Foundation | `foundation` | building | First. Blocks all build work. |
 | B Headline | `headline` | backlog | B2 needs B1. |
 | C Playback & library | `playback-library` | backlog | C1 needs a daemon change first. |
 | D UX | `ux` | backlog | |
