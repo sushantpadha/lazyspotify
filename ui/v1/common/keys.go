@@ -27,6 +27,8 @@ type AppKeyMap struct {
 	VolumeUp       key.Binding
 	Shuffle        key.Binding
 	ZenMode        key.Binding
+	Recent         key.Binding
+	Visualizer     key.Binding
 	MediaPanelOpen bool
 	InfoOpen       bool
 }
@@ -120,6 +122,14 @@ func NewAppKeyMap() AppKeyMap {
 		ZenMode: key.NewBinding(
 			key.WithKeys("z"),
 			key.WithHelp("z", "zen mode"),
+		),
+		Recent: key.NewBinding(
+			key.WithKeys("R"),
+			key.WithHelp("R", "recent: tracks/contexts"),
+		),
+		Visualizer: key.NewBinding(
+			key.WithKeys("v"),
+			key.WithHelp("v", "visualizer"),
 		),
 	}
 }

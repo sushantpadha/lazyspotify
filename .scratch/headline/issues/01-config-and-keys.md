@@ -1,6 +1,6 @@
 # 01 Config keys, test seam, key bindings
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/b01-config-and-keys
 
 ## What

@@ -27,6 +27,7 @@ and update its status table when a lane changes phase.
 | `L` | like/unlike (current track, or selected) | C3 |
 | `+` | add to playlist | C4 |
 | `o` | output device picker | C5 |
+| `R` | recent tracks/contexts | B1 |
 | `v` | toggle visualizer | B3 |
 | `y` | toggle lyrics | D4 |
 | `f` | filter current list | D3 |

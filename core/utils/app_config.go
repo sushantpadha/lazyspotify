@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"testing"
 
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/viper"
@@ -16,7 +17,13 @@ const SpotifyClientIDHelpURL = "https://github.com/dubeyKartikay/lazyspotify?tab
 const (
 	appConfigFileName           = "config.yml"
 	spotifyClientIDPlaceholder  = "your_spotify_app_client_id"
-	defaultAppConfigFileContent = "auth:\n  client_id: your_spotify_app_client_id\n"
+	defaultAppConfigFileContent = "auth:\n  client_id: your_spotify_app_client_id\n" +
+		"history:\n  enabled: true\n  max_entries: 500\n" +
+		"session:\n  resume: true\n" +
+		"visualizer:\n  enabled: true\n  fps: 20\n"
+
+	minVisualizerFPS = 1
+	maxVisualizerFPS = 30
 )
 
 // Token store backends select where lazyspotify keeps the Spotify OAuth token.
@@ -59,6 +66,15 @@ var (
 
 func GetConfig() AppConfig {
 	return config
+}
+
+// SetConfigForTest makes GetConfig return cfg until the test ends, then
+// restores the previous config. Not safe for parallel tests.
+func SetConfigForTest(t testing.TB, cfg AppConfig) {
+	t.Helper()
+	prev := config
+	config = cfg
+	t.Cleanup(func() { config = prev })
 }
 
 func init() {
@@ -108,6 +124,17 @@ type AppConfig struct {
 			ZeroconfEnabled bool     `mapstructure:"zeroconf_enabled"`
 		} `mapstructure:"daemon"`
 	} `mapstructure:"librespot"`
+	History struct {
+		Enabled    bool `mapstructure:"enabled"`
+		MaxEntries int  `mapstructure:"max_entries"`
+	} `mapstructure:"history"`
+	Session struct {
+		Resume bool `mapstructure:"resume"`
+	} `mapstructure:"session"`
+	Visualizer struct {
+		Enabled bool `mapstructure:"enabled"`
+		FPS     int  `mapstructure:"fps"`
+	} `mapstructure:"visualizer"`
 }
 
 func (c AppConfig) SpotifyClientID() string {
@@ -145,6 +172,11 @@ func getDefaultAppConfig() AppConfig {
 	cfg.Librespot.SeekStepMs = 5000
 	cfg.Librespot.VolumeStep = 20
 	cfg.Librespot.Daemon.LogLevel = "ERROR"
+	cfg.History.Enabled = true
+	cfg.History.MaxEntries = 500
+	cfg.Session.Resume = true
+	cfg.Visualizer.Enabled = true
+	cfg.Visualizer.FPS = 20
 	return cfg
 }
 
@@ -178,6 +210,7 @@ func LoadConfig() (AppConfig, error) {
 	if err != nil {
 		return AppConfig{}, fmt.Errorf("failed to parse config: %w", err)
 	}
+	config.Visualizer.FPS = min(max(config.Visualizer.FPS, minVisualizerFPS), maxVisualizerFPS)
 	return config, nil
 }
 
@@ -319,4 +352,9 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("librespot.volume-step", defaults.Librespot.VolumeStep)
 	v.SetDefault("librespot.daemon.log_level", defaults.Librespot.Daemon.LogLevel)
 	v.SetDefault("librespot.daemon.zeroconf_enabled", defaults.Librespot.Daemon.ZeroconfEnabled)
+	v.SetDefault("history.enabled", defaults.History.Enabled)
+	v.SetDefault("history.max_entries", defaults.History.MaxEntries)
+	v.SetDefault("session.resume", defaults.Session.Resume)
+	v.SetDefault("visualizer.enabled", defaults.Visualizer.Enabled)
+	v.SetDefault("visualizer.fps", defaults.Visualizer.FPS)
 }
