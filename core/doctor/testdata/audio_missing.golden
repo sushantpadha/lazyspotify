@@ -1,0 +1,8 @@
+✓ Client ID: auth.client_id is set
+✓ Token store: keyring store holds a saved login
+✓ Daemon binary: daemon found at /usr/bin//usr/bin/daemon
+✓ Daemon port: 127.0.0.1:4040 is free
+! Audio backend: pulseaudio backend: couldn't verify, /run/user/1000/pulse/native is missing
+    fix: start PulseAudio or PipeWire (pipewire-pulse)
+✓ cava: /usr/bin/cava
+✓ Secret Service: org.freedesktop.secrets is on D-Bus

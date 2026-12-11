@@ -1,0 +1,8 @@
+✓ Client ID: auth.client_id is set
+✓ Token store: keyring store holds a saved login
+✗ Daemon binary: /usr/bin/daemon is not an executable file: permission denied
+    fix: reinstall the daemon or fix librespot.daemon.cmd
+✓ Daemon port: 127.0.0.1:4040 is free
+✓ Audio backend: pulseaudio backend, /run/user/1000/pulse/native present (couldn't verify playback)
+✓ cava: /usr/bin/cava
+✓ Secret Service: org.freedesktop.secrets is on D-Bus
