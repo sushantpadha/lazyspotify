@@ -38,6 +38,7 @@ type AppKeyMap struct {
 	Like           key.Binding
 	AddToPlaylist  key.Binding
 	Output         key.Binding
+	Settings       key.Binding
 	MediaPanelOpen bool
 	InfoOpen       bool
 }
@@ -176,6 +177,10 @@ func NewAppKeyMap() AppKeyMap {
 			key.WithKeys("o"),
 			key.WithHelp("o", "output device"),
 		),
+		Settings: key.NewBinding(
+			key.WithKeys(","),
+			key.WithHelp(",", "settings"),
+		),
 	}
 }
 
@@ -186,7 +191,7 @@ func (k AppKeyMap) ShortHelp() []key.Binding {
 
 func (k AppKeyMap) FullHelp() [][]key.Binding {
 	help := [][]key.Binding{
-		{k.ToggleHelp, k.Quit, k.TogglePanel, k.Redraw},
+		{k.ToggleHelp, k.Quit, k.TogglePanel, k.Redraw, k.Settings},
 	}
 	if k.MediaPanelOpen {
 		if k.InfoOpen {
@@ -205,7 +210,7 @@ func (k AppKeyMap) FullHelp() [][]key.Binding {
 		}
 		return append(help,
 			[]key.Binding{k.CycleLibrary, k.Search, k.MoreInfo, k.Select, k.Back, k.NextPage, k.PrevPage},
-			[]key.Binding{k.AddToQueue, k.Like, k.AddToPlaylist, k.OpenQueue},
+			[]key.Binding{k.AddToQueue, k.Like, k.AddToPlaylist, k.OpenQueue, k.Visualizer, k.Lyrics},
 		)
 	}
 	return append(help,

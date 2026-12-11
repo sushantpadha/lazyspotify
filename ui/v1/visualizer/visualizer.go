@@ -18,16 +18,14 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
-	"github.com/dubeyKartikay/lazyspotify/core/state"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 )
 
 const (
-	stateFile = "visualizer.json"
-	maxBars   = 64
-	maxLevel  = 16 // two rows of 8 eighth-blocks
-	rows      = 2
-	debounce  = 250 * time.Millisecond
+	maxBars  = 64
+	maxLevel = 16 // two rows of 8 eighth-blocks
+	rows     = 2
+	debounce = 250 * time.Millisecond
 )
 
 var blocks = []rune("▁▂▃▄▅▆▇█")
@@ -47,10 +45,6 @@ type stoppedMsg struct {
 // restartMsg fires after the resize debounce.
 type restartMsg struct{ seq int }
 
-type saved struct {
-	Off bool `json:"off"`
-}
-
 type process struct {
 	cmd    *exec.Cmd
 	pipe   *os.File // read end of cava's stdout; ours, so Wait never closes it under a Scan
@@ -59,8 +53,7 @@ type process struct {
 }
 
 type Model struct {
-	available bool // config allows it and cava is on PATH
-	on        bool // user toggle
+	available bool // cava is on PATH
 	width     int
 	bars      []int // last frame; kept while cava is stopped so the strip freezes
 	wantBars  int   // bar count cava was started with
@@ -72,53 +65,35 @@ type Model struct {
 	failed    bool // cava exited or failed to start; no restart until toggled
 }
 
-// New reads config and the saved toggle. Missing cava logs once and leaves
-// the visualizer off.
+// New looks for cava; visualizer.enabled in the config switches the strip on
+// and off live. Missing cava logs once and leaves the visualizer off.
 func New() *Model {
-	if !utils.GetConfig().Visualizer.Enabled {
-		return &Model{}
-	}
 	if _, err := exec.LookPath("cava"); err != nil {
 		logger.Log.Info().Msg("cava not found on PATH; visualizer off")
 		return &Model{}
 	}
-	s, err := state.Load[saved](stateFile)
-	if err != nil {
-		logger.Log.Warn().Err(err).Msg("failed to load visualizer state")
-	}
-	return &Model{available: true, on: !s.Off}
+	return &Model{available: true}
 }
 
 // On reports whether the strip is enabled and cava is available.
-func (m *Model) On() bool { return m.available && m.on }
+func (m *Model) On() bool { return m.available && utils.GetConfig().Visualizer.Enabled }
 
-// HelpBinding adjusts the toggle's help entry: hidden when disabled by
-// config, an install hint when cava is missing.
+// HelpBinding adds an install hint to the toggle's help entry when cava is missing.
 func (m *Model) HelpBinding(b key.Binding) key.Binding {
-	switch {
-	case !utils.GetConfig().Visualizer.Enabled:
-		b.SetEnabled(false)
-	case !m.available:
+	if !m.available {
 		b.SetHelp(b.Help().Key, "visualizer (install cava)")
 	}
 	return b
 }
 
-// Toggle flips the strip on or off and persists the choice.
-func (m *Model) Toggle() tea.Cmd {
-	if !m.available {
-		return nil
-	}
-	m.on = !m.on
-	if err := state.Save(stateFile, saved{Off: !m.on}); err != nil {
-		logger.Log.Warn().Err(err).Msg("failed to save visualizer state")
-	}
-	if !m.on {
+// Refresh follows visualizer.enabled after it changed: off clears the strip,
+// on lets cava start again (SetPlaying does the start).
+func (m *Model) Refresh() {
+	if !m.On() {
 		m.Stop()
-		return nil
+		return
 	}
 	m.failed = false
-	return m.sync()
 }
 
 // SetPlaying runs cava only while playing and the strip is shown (as of the

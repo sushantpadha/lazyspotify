@@ -24,6 +24,9 @@ func (m *Model) handleOverlayInput(msg tea.Msg) (tea.Cmd, bool) {
 	if m.overlay == nil || !ok || key.Matches(k, m.keys.Quit) {
 		return nil, false
 	}
+	if cmd, ok := m.settingsOverlayKey(k); ok {
+		return cmd, true
+	}
 	return m.overlay.Update(k), true
 }
 
