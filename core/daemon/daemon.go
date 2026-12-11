@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
@@ -20,10 +21,21 @@ type DaemonProcess struct {
 // Keep a bounded tail of stderr so a startup error includes the daemon's
 // actual failure reason rather than only an exit status. Read after cmd.Wait,
 // which waits for the stderr copying goroutine to finish.
-type daemonErrorOutput struct{ tail []byte }
+type daemonErrorOutput struct {
+	mu   sync.Mutex
+	tail []byte
+}
+
+const (
+	maxTailBytes = 16384
+	// TailLines is how many stderr lines StderrTail returns.
+	TailLines = 20
+)
 
 func (o *daemonErrorOutput) Write(p []byte) (int, error) {
-	const maxBytes = 4096
+	const maxBytes = maxTailBytes
+	o.mu.Lock()
+	defer o.mu.Unlock()
 	n := len(p)
 	if len(p) >= maxBytes {
 		o.tail = append(o.tail[:0], p[len(p)-maxBytes:]...)
@@ -36,8 +48,26 @@ func (o *daemonErrorOutput) Write(p []byte) (int, error) {
 	return n, nil
 }
 
+// lines returns the last n non-empty lines.
+func (o *daemonErrorOutput) lines(n int) []string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	var out []string
+	for _, l := range strings.Split(strings.TrimSpace(string(o.tail)), "\n") {
+		if l = strings.TrimRight(l, " \t\r"); l != "" {
+			out = append(out, l)
+		}
+	}
+	if len(out) > n {
+		out = out[len(out)-n:]
+	}
+	return out
+}
+
 func (o *daemonErrorOutput) lastLine() string {
+	o.mu.Lock()
 	output := strings.TrimSpace(string(o.tail))
+	o.mu.Unlock()
 	if i := strings.LastIndexByte(output, '\n'); i >= 0 {
 		output = output[i+1:]
 	}

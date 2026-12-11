@@ -241,6 +241,24 @@ func (p *Player) WaitForDaemonFailure() error {
 	return <-l.Daemon.RestartFailErrorChannel
 }
 
+// DaemonStderr returns the daemon's last stderr lines, nil without a daemon.
+func (p *Player) DaemonStderr() []string {
+	l, err := p.requireLibrespot()
+	if err != nil || !l.HasDaemon() {
+		return nil
+	}
+	return l.Daemon.StderrTail()
+}
+
+// RestartDaemon restarts the daemon and the readiness wait.
+func (p *Player) RestartDaemon(ctx context.Context) error {
+	l, err := p.requireLibrespot()
+	if err != nil {
+		return err
+	}
+	return l.Restart(ctx)
+}
+
 func (p *Player) Destroy(ctx context.Context) {
 	l, err := p.requireLibrespot()
 	if err != nil {
