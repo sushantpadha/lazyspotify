@@ -5,7 +5,8 @@ daemon `dubeyKartikay/go-librespot`. Target: Ubuntu 24.04/26.04, a handful of us
 
 **Roadmap**: `.scratch/ROADMAP.md` holds the feature lanes, their order, per-lane status and
 the full feature backlog. Read it before starting any grill, spec, ticket or implement session,
-and update its status table when a lane changes phase.
+and update its status table when a lane changes phase. `.scratch/HANDOFF.md` holds the current
+orchestration state and the next step; keep it current at the end of each session.
 
 ## Ground rules
 
