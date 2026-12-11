@@ -16,7 +16,7 @@ src="${DAEMON_SRC:-${repo_root}/../go-librespot}"
 out="${repo_root}/target/lazyspotify-librespot"
 
 missing=()
-for pkg in libasound2-dev libogg-dev libvorbis-dev pkg-config; do
+for pkg in libasound2-dev libogg-dev libvorbis-dev libflac-dev libmpg123-dev pkg-config; do
   dpkg -s "${pkg}" >/dev/null 2>&1 || missing+=("${pkg}")
 done
 if ((${#missing[@]})); then
