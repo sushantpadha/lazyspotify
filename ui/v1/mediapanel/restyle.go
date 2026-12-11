@@ -17,3 +17,8 @@ func (m *Model) Restyle() {
 		}
 	}
 }
+
+// Shell is the empty bordered box of a w x h column, styled like the panel.
+func Shell(w, h int) string {
+	return panelStyle().Width(w).Height(h).Render("")
+}
