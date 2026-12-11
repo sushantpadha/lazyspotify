@@ -97,3 +97,10 @@ Most doubtful first.
 5. **Bad theme config warns, doesn't fail**: unknown name → default; bad hex dropped; unknown override
    keys ignored silently. Warnings are logged once the logger starts.
 6. Cross-lane fix: `f` filter now blocks `a`/`L`/`+`/`Q` while typing (was queueing/liking).
+
+## Session 4 (local)
+
+- D06 review: 9 findings. Fixing 6 (list title stayed purple in every theme, silent unknown colour
+  keys, theme rebuilt dozens of times per frame, help bar / inputs / panel border unthemed in
+  non-default themes, unquoted-hex YAML hint). Not fixing: env-var colour overrides; mono shows
+  errors in the same white as titles (greyscale by design). `default` stays byte-identical.
