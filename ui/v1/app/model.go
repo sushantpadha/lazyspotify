@@ -122,6 +122,7 @@ type fatalErrMsg struct {
 type fatalQuitMsg struct{}
 
 func NewModel() *Model {
+	migrateSettings()
 	keys := common.NewAppKeyMap()
 	model := &Model{
 		authModel:   uiauth.NewModel(),
