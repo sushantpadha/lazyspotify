@@ -115,3 +115,9 @@ func audioBackendFor(goos, configured string, run commandRunner) string {
 	}
 	return "alsa"
 }
+
+// ResolveAudioBackend is the backend the daemon runs with for cfg: "pulseaudio",
+// "alsa" or "audio-toolbox".
+func ResolveAudioBackend(cfg utils.AppConfig) string {
+	return audioBackendFor(runtime.GOOS, cfg.Librespot.Daemon.AudioBackend, runCommand)
+}
