@@ -4,6 +4,7 @@ package hooks
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -26,10 +27,24 @@ type Runner struct {
 	cur     *models.MetadataEventData
 	playing bool
 	wg      sync.WaitGroup
+
+	mu     sync.Mutex
+	pgids  map[int]struct{} // running hook process groups
+	closed bool
 }
 
 // New returns a Runner; an empty argv disables the hook (now-playing.json still written).
 func New(argv []string) *Runner { return &Runner{argv: argv} }
+
+// Close kills the running hooks and stops new ones from starting.
+func (r *Runner) Close() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.closed = true
+	for pgid := range r.pgids {
+		_ = syscall.Kill(-pgid, syscall.SIGKILL)
+	}
+}
 
 // Wait blocks until running hooks finish (tests).
 func (r *Runner) Wait() { r.wg.Wait() }
@@ -59,7 +74,7 @@ func (r *Runner) OnEvent(ev models.PlayerEvent) {
 		r.wg.Add(1)
 		go func() {
 			defer r.wg.Done()
-			if err := run(argv, env); err != nil {
+			if err := r.run(argv, env); err != nil {
 				logger.Log.Warn().Err(err).Msg("track-change hook failed")
 			}
 		}()
@@ -73,20 +88,38 @@ func (r *Runner) OnEvent(ev models.PlayerEvent) {
 }
 
 // run executes argv directly (no shell) and kills its process group on timeout.
-func run(argv, env []string) error {
+func (r *Runner) run(argv, env []string) error {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Env = append(os.Environ(), env...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		return errors.New("hooks closed")
+	}
 	if err := cmd.Start(); err != nil {
+		r.mu.Unlock()
 		return err
 	}
+	pgid := cmd.Process.Pid
+	if r.pgids == nil {
+		r.pgids = map[int]struct{}{}
+	}
+	r.pgids[pgid] = struct{}{}
+	r.mu.Unlock()
 	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	go func() {
+		err := cmd.Wait()
+		r.mu.Lock()
+		delete(r.pgids, pgid)
+		r.mu.Unlock()
+		done <- err
+	}()
 	select {
 	case err := <-done:
 		return err
 	case <-time.After(timeout):
-		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		_ = syscall.Kill(-pgid, syscall.SIGKILL)
 		<-done
 		return fmt.Errorf("hook timed out after %s", timeout)
 	}

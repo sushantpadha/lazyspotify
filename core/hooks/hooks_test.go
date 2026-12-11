@@ -47,7 +47,7 @@ func TestTimeoutKillsHook(t *testing.T) {
 	timeout = 100 * time.Millisecond
 	defer func() { timeout = old }()
 	start := time.Now()
-	err := run([]string{"sleep", "30"}, nil)
+	err := New(nil).run([]string{"sleep", "30"}, nil)
 	if err == nil || time.Since(start) > 5*time.Second {
 		t.Fatalf("err=%v after %v, want timeout error quickly", err, time.Since(start))
 	}
@@ -87,4 +87,35 @@ func TestNowPlaying(t *testing.T) {
 func TestNoRuntimeDirNoFile(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", "")
 	New(nil).OnEvent(meta("spotify:track:1")) // must not panic or write
+}
+
+func TestCloseKillsRunningHooks(t *testing.T) {
+	r := New([]string{"sleep", "30"})
+	t.Setenv("XDG_RUNTIME_DIR", "")
+	r.OnEvent(meta("spotify:track:1"))
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		r.mu.Lock()
+		n := len(r.pgids)
+		r.mu.Unlock()
+		if n == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("hook never started")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	start := time.Now()
+	r.Close()
+	r.Wait()
+	if time.Since(start) > 5*time.Second {
+		t.Fatal("Close did not kill the hook")
+	}
+	r.OnEvent(meta("spotify:track:2")) // closed: must not start anything
+	r.Wait()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.pgids) != 0 {
+		t.Fatalf("pgids left: %v", r.pgids)
+	}
 }

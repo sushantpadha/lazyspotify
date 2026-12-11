@@ -86,11 +86,14 @@ func newHarnessWith(t *testing.T, dir string, w, h int, setup func(*harness)) *h
 		t.Setenv(env, filepath.Join(dir, sub))
 	}
 
+	// Never write the real now-playing.json or run the user's hook.
+	t.Setenv("XDG_RUNTIME_DIR", filepath.Join(dir, "run"))
+	cfg := utils.GetConfig()
+	cfg.Hooks.OnTrackChange = nil
 	if !lyricsInUse { // keep the lyrics pane (and any fetch) out of tests that don't ask for it
-		cfg := utils.GetConfig()
 		cfg.Lyrics.Enabled = false
-		t.Cleanup(utils.SetConfig(cfg))
 	}
+	t.Cleanup(utils.SetConfig(cfg))
 	hs := &harness{t: t, daemon: fakedaemon.New(t), web: fakewebapi.New(t), events: make(chan tea.Msg, 1), frames: make(chan tea.Msg, 8)}
 	hs.m = NewModel()
 	hs.m.player = coreplayer.NewWithLibrespot(librespot.Connect(context.Background(), hs.daemon.URL()))

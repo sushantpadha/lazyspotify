@@ -260,6 +260,19 @@ auth:
 
 The `get` command is expected to fail when no token exists yet, so the first run still shows the login screen. The configured token key (`auth.token-store.key`) is exported to both commands as `LAZYSPOTIFY_TOKEN_KEY`. Changing backends does not migrate existing tokens, so you log in once more after switching.
 
+### Track-change hook
+
+`hooks.on_track_change` runs a command each time the playing track changes. It is an argv list, run without a shell. `{title}`, `{artist}`, `{album}` and `{uri}` are replaced in each argument, and the same values are set as `LS_TITLE`, `LS_ARTIST`, `LS_ALBUM` and `LS_URI`. The command is killed after 2 seconds and when lazyspotify exits.
+
+Values are inserted as is, so a track called `--help` would be read as an option. Put `--` before the placeholders if the command supports it:
+
+```yaml
+hooks:
+  on_track_change: ["notify-send", "--", "{title}", "{artist}"]
+```
+
+lazyspotify also writes `$XDG_RUNTIME_DIR/lazyspotify/now-playing.json` (title, artist, album, uri, duration_ms, playing) when the track or play state changes.
+
 ## Run
 
 Start the app with:

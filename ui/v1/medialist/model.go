@@ -37,6 +37,7 @@ type Model struct {
 	pagination PaginationState
 	request    common.MediaRequest
 	filter     filterState
+	fullSrc    []common.Entity // every page, once a filter has fetched them
 }
 
 func NewModel(kind common.ListKind) Model {
