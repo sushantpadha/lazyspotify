@@ -1,6 +1,6 @@
 # 06 Output picker `o`
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/c06-output
 Blocked by: 02
 

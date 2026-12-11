@@ -194,7 +194,7 @@ func TestOverlayCtrlCStillQuits(t *testing.T) {
 func TestOverlayMsgsReachFeatures(t *testing.T) {
 	h := newHarness(t, 120, 40)
 	f := &probeFeature{}
-	h.m.features = append(h.m.features, f)
+	h.m.features = append([]feature{f}, h.m.features...) // first, so it sees r before repeatFeature
 	h.m.openOverlay(testOverlay())
 
 	h.Key("down")
@@ -262,7 +262,7 @@ func (f *probeFeature) event(_ *Model, ev models.PlayerEvent) tea.Cmd {
 func TestFeatureHooks(t *testing.T) {
 	h := newHarness(t, 120, 40)
 	f := &probeFeature{}
-	h.m.features = append(h.m.features, f)
+	h.m.features = append([]feature{f}, h.m.features...) // first, so it sees r before repeatFeature
 
 	h.Key("r")
 	h.Key("space") // reaches the feature, which does not claim it, then the transport
@@ -286,7 +286,7 @@ func TestFeatureHooks(t *testing.T) {
 func TestFeatureKeysSkippedWhileSearching(t *testing.T) {
 	h := newHarness(t, 120, 40)
 	f := &probeFeature{}
-	h.m.features = append(h.m.features, f)
+	h.m.features = append([]feature{f}, h.m.features...) // first, so it sees r before repeatFeature
 	h.Key("P")
 	h.Key("/")
 	f.keys = nil
