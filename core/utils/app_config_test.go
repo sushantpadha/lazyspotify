@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -765,5 +766,70 @@ func TestLoadConfigReadsDaemonAudioBackend(t *testing.T) {
 	}
 	if cfg.Librespot.Daemon.AudioBackend != "pulseaudio" {
 		t.Fatalf("audio_backend = %q, want pulseaudio", cfg.Librespot.Daemon.AudioBackend)
+	}
+}
+
+func TestLoadConfigThemeDefaults(t *testing.T) {
+	writeTestConfig(t, "")
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Theme.Name != ThemeDefault || len(cfg.Theme.Colors) != 0 {
+		t.Fatalf("theme defaults = %+v", cfg.Theme)
+	}
+	got, _ := os.ReadFile(filepath.Join(getConfigDir(), appConfigFileName))
+	if !strings.Contains(string(got), "theme:\n  name: default\n") {
+		t.Fatalf("default config file missing theme:\n%s", got)
+	}
+}
+
+func TestLoadConfigThemeOverrides(t *testing.T) {
+	writeTestConfig(t, "theme:\n  name: Gruvbox\n  colors:\n    accent: \"#AABBCC\"\n    muted: \"#123456\"\n")
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Theme.Name != "gruvbox" {
+		t.Fatalf("theme.name = %q, want gruvbox", cfg.Theme.Name)
+	}
+	want := map[string]string{"accent": "#aabbcc", "muted": "#123456"}
+	if !reflect.DeepEqual(cfg.Theme.Colors, want) {
+		t.Fatalf("theme.colors = %v, want %v", cfg.Theme.Colors, want)
+	}
+}
+
+func TestLoadConfigUnknownThemeFallsBackToDefaultAndWarns(t *testing.T) {
+	writeTestConfig(t, "theme:\n  name: solarized\n")
+	ConfigWarnings() // drain
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Theme.Name != ThemeDefault {
+		t.Fatalf("theme.name = %q, want %q", cfg.Theme.Name, ThemeDefault)
+	}
+	warns := ConfigWarnings()
+	if len(warns) != 1 || !strings.Contains(warns[0], "solarized") {
+		t.Fatalf("warnings = %q, want one naming solarized", warns)
+	}
+	if again := ConfigWarnings(); len(again) != 0 {
+		t.Fatalf("warnings not drained: %q", again)
+	}
+}
+
+func TestLoadConfigIgnoresBadHexOverrides(t *testing.T) {
+	writeTestConfig(t, "theme:\n  colors:\n    accent: \"#12345\"\n    muted: red\n    text: \"#zzzzzz\"\n    error: \"#ff0000\"\n")
+	ConfigWarnings()
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"error": "#ff0000"}
+	if !reflect.DeepEqual(cfg.Theme.Colors, want) {
+		t.Fatalf("theme.colors = %v, want %v", cfg.Theme.Colors, want)
+	}
+	if warns := ConfigWarnings(); len(warns) != 3 {
+		t.Fatalf("warnings = %q, want 3", warns)
 	}
 }

@@ -2,6 +2,7 @@ package displayscreen
 
 import (
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 const idleDisplay = "Lazyspotify: The cutest terminal music player"
@@ -28,12 +29,12 @@ func NewModel() Model {
 		styles: styles{
 			panel: lipgloss.NewStyle().
 				BorderStyle(lipgloss.RoundedBorder()).
-				BorderForeground(lipgloss.Cyan).
-				Foreground(lipgloss.White),
-			primary: lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true),
-			accent:  lipgloss.NewStyle().Foreground(lipgloss.BrightCyan),
-			muted:   lipgloss.NewStyle().Foreground(lipgloss.White),
-			marquee: lipgloss.NewStyle().Foreground(lipgloss.BrightCyan).Bold(true),
+				BorderForeground(theme.Current().AccentDim).
+				Foreground(theme.Current().Text),
+			primary: lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true),
+			accent:  lipgloss.NewStyle().Foreground(theme.Current().Accent),
+			muted:   lipgloss.NewStyle().Foreground(theme.Current().Text),
+			marquee: lipgloss.NewStyle().Foreground(theme.Current().Accent).Bold(true),
 		},
 	}
 }

@@ -20,7 +20,8 @@ const (
 		"history:\n  enabled: true\n  max_entries: 500\n" +
 		"session:\n  resume: true\n" +
 		"visualizer:\n  enabled: true\n  fps: 20\n" +
-		"lyrics:\n  enabled: true\n  provider: lrclib\n"
+		"lyrics:\n  enabled: true\n  provider: lrclib\n" +
+		"theme:\n  name: default\n"
 
 	minVisualizerFPS = 1
 	maxVisualizerFPS = 30
@@ -144,6 +145,7 @@ type AppConfig struct {
 	Hooks struct {
 		OnTrackChange []string `mapstructure:"on_track_change"`
 	} `mapstructure:"hooks"`
+	Theme ThemeConfig `mapstructure:"theme"`
 }
 
 func (c AppConfig) SpotifyClientID() string {
@@ -188,6 +190,7 @@ func getDefaultAppConfig() AppConfig {
 	cfg.Visualizer.FPS = 20
 	cfg.Lyrics.Enabled = true
 	cfg.Lyrics.Provider = "lrclib"
+	cfg.Theme.Name = ThemeDefault
 	return cfg
 }
 
@@ -222,6 +225,7 @@ func LoadConfig() (AppConfig, error) {
 		return AppConfig{}, fmt.Errorf("failed to parse config: %w", err)
 	}
 	config.Visualizer.FPS = min(max(config.Visualizer.FPS, minVisualizerFPS), maxVisualizerFPS)
+	config.Theme = normalizeThemeConfig(config.Theme)
 	return config, nil
 }
 
@@ -372,4 +376,5 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("lyrics.enabled", defaults.Lyrics.Enabled)
 	v.SetDefault("lyrics.provider", defaults.Lyrics.Provider)
 	v.SetDefault("hooks.on_track_change", defaults.Hooks.OnTrackChange)
+	v.SetDefault("theme.name", defaults.Theme.Name)
 }

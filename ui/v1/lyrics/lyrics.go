@@ -10,6 +10,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	core "github.com/dubeyKartikay/lazyspotify/core/lyrics"
@@ -145,10 +146,9 @@ func (m *Model) Scroll(dir int) bool {
 	return true
 }
 
-var (
-	dim     = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
-	current = lipgloss.NewStyle().Bold(true)
-)
+var current = lipgloss.NewStyle().Bold(true)
+
+func dim() lipgloss.Style { return lipgloss.NewStyle().Foreground(theme.Current().Muted) }
 
 // View renders the pane into height rows, width cells wide: a blank spacer row
 // and the lyrics below it. It is empty when off, without a result, or when
@@ -164,12 +164,12 @@ func (m *Model) View(width, height, posMs int) string {
 	cur := -1
 	switch {
 	case m.state == failed || !m.res.Found:
-		out[rows/2] = dim.Render("no lyrics")
+		out[rows/2] = dim().Render("no lyrics")
 	case m.res.Synced:
 		cur = core.Current(m.res.Lines, posMs)
 		for i := range out {
 			if idx := cur - rows/2 + i; idx >= 0 && idx < len(m.res.Lines) {
-				style := dim
+				style := dim()
 				if idx == cur {
 					style = current
 				}
@@ -179,7 +179,7 @@ func (m *Model) View(width, height, posMs int) string {
 	default:
 		for i := range out {
 			if idx := m.scroll + i; idx < len(m.res.Lines) {
-				out[i] = dim.Render(textutil.Truncate(m.res.Lines[idx].Text, width))
+				out[i] = dim().Render(textutil.Truncate(m.res.Lines[idx].Text, width))
 			}
 		}
 	}

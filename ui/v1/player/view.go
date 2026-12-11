@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 func (m *Model) View(zenMode bool) string {
@@ -75,11 +76,11 @@ func (b *button) View() string {
 		btnH = 3
 	)
 
-	shellColor := lipgloss.BrightBlack
+	shellColor := theme.Current().Muted
 	iconStyle := b.style
 	if b.pressed {
-		shellColor = lipgloss.BrightGreen
-		iconStyle = lipgloss.NewStyle().Foreground(lipgloss.BrightWhite).Bold(true)
+		shellColor = theme.Current().OK
+		iconStyle = lipgloss.NewStyle().Foreground(theme.Current().Bright).Bold(true)
 	}
 	shell := lipgloss.NewStyle().Foreground(shellColor).Render(buttonShell(btnW, btnH, b.pressed))
 	iconW := lipgloss.Width(b.icon)

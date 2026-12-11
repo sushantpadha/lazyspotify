@@ -2,6 +2,7 @@ package player
 
 import (
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 type ButtonKind int
@@ -68,7 +69,7 @@ func buildButtons(specs []buttonSpec) []button {
 	return commonButtons(specs, func(spec buttonSpec) button {
 		return button{
 			kind:  spec.kind,
-			style: lipgloss.NewStyle().Foreground(lipgloss.BrightCyan),
+			style: lipgloss.NewStyle().Foreground(theme.Current().Accent),
 			icon:  spec.icon,
 		}
 	})

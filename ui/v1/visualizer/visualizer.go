@@ -15,6 +15,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	"github.com/dubeyKartikay/lazyspotify/core/state"
@@ -203,7 +204,7 @@ func (m *Model) View(width, freeRows int) string {
 		}
 	}
 	strip := strings.Join(top, " ") + "\n" + strings.Join(bottom, " ")
-	return lipgloss.NewStyle().Width(width).Align(lipgloss.Center).Foreground(lipgloss.Green).Render(strip)
+	return lipgloss.NewStyle().Width(width).Align(lipgloss.Center).Foreground(theme.Current().Viz).Render(strip)
 }
 
 // Stop kills cava's process group, waits for it and clears the strip. Safe

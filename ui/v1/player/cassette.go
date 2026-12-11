@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 type cassette struct {
@@ -45,7 +46,7 @@ func (c *cassette) layers() []*lipgloss.Layer {
 	leftReelRaw := c.spokeLeft.View()
 	rightReelRaw := c.spokeRight.View()
 
-	reelStyle := lipgloss.NewStyle().Foreground(lipgloss.BrightMagenta)
+	reelStyle := lipgloss.NewStyle().Foreground(theme.Current().Reel)
 	leftReel := reelStyle.Render(leftReelRaw)
 	rightReel := reelStyle.Render(rightReelRaw)
 
@@ -121,31 +122,31 @@ func (c *cassette) layers() []*lipgloss.Layer {
 
 func cassetteStatusIndicator(status cassetteStatus) string {
 	if !status.Online {
-		dot := lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render("●")
-		text := lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render(" GETTING READY")
+		dot := lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true).Render("●")
+		text := lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true).Render(" GETTING READY")
 		return dot + text
 	}
 	if status.ShowVolume {
 		bar := volumeBar(status.Volume, status.VolumeMax, 10)
 		text := fmt.Sprintf("[%s] %d%%", bar, volumePercent(status.Volume, status.VolumeMax))
-		return lipgloss.NewStyle().Foreground(lipgloss.BrightGreen).Bold(true).Render(text)
+		return lipgloss.NewStyle().Foreground(theme.Current().OK).Bold(true).Render(text)
 	}
 	if status.Playing {
 		shuffleIndicator := ""
 		if status.Shuffled {
-			shuffleIndicator = lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render(">< ")
+			shuffleIndicator = lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true).Render(">< ")
 		}
 		switch status.Repeat {
 		case 1:
-			shuffleIndicator += lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render("⟳ ")
+			shuffleIndicator += lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true).Render("⟳ ")
 		case 2:
-			shuffleIndicator += lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render("⟳1 ")
+			shuffleIndicator += lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true).Render("⟳1 ")
 		}
 		text := lipgloss.JoinHorizontal(lipgloss.Left, formatDuration(status.CurrentMs), "/", formatDuration(status.DurationMs))
-		return shuffleIndicator + lipgloss.NewStyle().Foreground(lipgloss.BrightGreen).Bold(true).Render(text)
+		return shuffleIndicator + lipgloss.NewStyle().Foreground(theme.Current().OK).Bold(true).Render(text)
 	}
-	dot := lipgloss.NewStyle().Foreground(lipgloss.BrightGreen).Bold(true).Render("●")
-	text := lipgloss.NewStyle().Foreground(lipgloss.BrightGreen).Bold(true).Render(" READY")
+	dot := lipgloss.NewStyle().Foreground(theme.Current().OK).Bold(true).Render("●")
+	text := lipgloss.NewStyle().Foreground(theme.Current().OK).Bold(true).Render(" READY")
 	return dot + text
 }
 
@@ -193,17 +194,17 @@ func cassetteShell(innerW, innerH int) string {
 		lines = append(lines, "│"+fill+"│")
 	}
 	lines = append(lines, "╰─"+strings.Repeat("═", innerW-2)+"─╯")
-	return lipgloss.NewStyle().Foreground(lipgloss.BrightCyan).Render(strings.Join(lines, "\n"))
+	return lipgloss.NewStyle().Foreground(theme.Current().Accent).Render(strings.Join(lines, "\n"))
 }
 
 func cassetteLabel() string {
 	labelStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.BrightMagenta).
-		Background(lipgloss.Black).
+		Foreground(theme.Current().Reel).
+		Background(theme.Current().LabelBg).
 		Bold(true)
 	accentStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.BrightYellow).
-		Background(lipgloss.Black).
+		Foreground(theme.Current().Title).
+		Background(theme.Current().LabelBg).
 		Bold(true)
 	return accentStyle.Render(" ★ ") +
 		labelStyle.Render(" LAZYSPOTIFY ") +
@@ -213,7 +214,7 @@ func cassetteLabel() string {
 
 func cassetteSubtitle() string {
 	return lipgloss.NewStyle().
-		Foreground(lipgloss.White).
+		Foreground(theme.Current().Text).
 		Faint(true).
 		Render("TYPE I  │  STEREO  │  SIDE A")
 }
@@ -224,7 +225,7 @@ func cassetteWindowTrim() string {
 		"║ ◎ ║ ╌╌╌╌╌╌ ║ ◎ ║",
 		"╚═══╝        ╚═══╝",
 	}
-	return lipgloss.NewStyle().Foreground(lipgloss.BrightCyan).Render(strings.Join(lines, "\n"))
+	return lipgloss.NewStyle().Foreground(theme.Current().Accent).Render(strings.Join(lines, "\n"))
 }
 
 func cassetteTapeWindow() string {
@@ -234,17 +235,17 @@ func cassetteTapeWindow() string {
 		"│▓░      ░▓│",
 		"╰──────────╯",
 	}
-	return lipgloss.NewStyle().Foreground(lipgloss.Yellow).Render(strings.Join(lines, "\n"))
+	return lipgloss.NewStyle().Foreground(theme.Current().Tape).Render(strings.Join(lines, "\n"))
 }
 
 func cassetteWriteProtect() string {
-	badgeStyle := lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true)
-	bracketStyle := lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
+	badgeStyle := lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true)
+	bracketStyle := lipgloss.NewStyle().Foreground(theme.Current().Muted)
 	return bracketStyle.Render("⟦ ") + badgeStyle.Render("CHROME") + bracketStyle.Render(" · IEC II ⟧")
 }
 
 func cassetteScrew() string {
-	return lipgloss.NewStyle().Foreground(lipgloss.BrightWhite).Render("x")
+	return lipgloss.NewStyle().Foreground(theme.Current().Bright).Render("x")
 }
 
 func maxInt(values ...int) int {
