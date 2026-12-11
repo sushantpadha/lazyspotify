@@ -1,6 +1,6 @@
 # 05 Add to playlist `+`
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/c05-add-to-playlist
 Blocked by: 02
 

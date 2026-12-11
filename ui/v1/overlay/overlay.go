@@ -213,3 +213,6 @@ func contains(list []string, s string) bool {
 	}
 	return false
 }
+
+// SetEmpty changes the text shown when there are no rows.
+func (m *Model) SetEmpty(s string) { m.cfg.Empty = s }
