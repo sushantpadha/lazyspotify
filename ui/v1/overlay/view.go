@@ -73,7 +73,11 @@ func (m *Model) bodyLines() (lines []string, cursorLine int) {
 			continue
 		}
 		if s.Header != "" {
-			lines = append(lines, headerStyle().Render(s.Header))
+			style := headerStyle()
+			if s.Divider {
+				style = dimStyle()
+			}
+			lines = append(lines, style.Render(s.Header))
 		}
 		for _, r := range rows {
 			prefix, mark := "  ", "  "

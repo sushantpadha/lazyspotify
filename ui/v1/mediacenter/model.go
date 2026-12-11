@@ -32,10 +32,12 @@ func (m *Model) SetDisplay(text string) {
 
 func (m *Model) ResetDisplay() {
 	m.displayScreen.ResetDisplay()
+	m.player.SetTitle("")
 }
 
 func (m *Model) SetDisplayFromSong(song common.SongInfo) {
 	m.displayScreen.SetDisplayFromSong(song)
+	m.player.SetTitle(song.Title)
 }
 
 func (m *Model) UpdatePlayerStatus(status player.Status) {

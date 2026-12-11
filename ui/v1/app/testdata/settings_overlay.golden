@@ -10,13 +10,14 @@
 
                                       ╭──────────────────────────────────────────╮
                                       │   Test Song • Test Artist • Test Album   │
-                                      ╰──────────────────────────────────────────╯
                               ╭──────────────────────────────────────────────────────────╮
                               │ Settings                                                 │
                               │                                                          │
                               │ >   Theme                  ‹ default ›                   │
                               │     Lyrics                 off                           │
                               │     Visualizer             on                            │
+                              │     Cassette style         ‹ classic ›                   │
+                              │     Side panel width       ‹ medium ›                    │
                               │     Resume last session    on                            │
                               │     Listening history      on                            │
                               │     Seek step (ms)         ‹ 5000 ›                      │
@@ -25,7 +26,6 @@
                               │                                                          │
                               │ h/l change  enter toggle  esc close                      │
                               ╰──────────────────────────────────────────────────────────╯
-                                       │ |< │ │ << │ │ |> │  │ || │ │ >> │ │ >| │
                                        ╰────╯ ╰────╯ ╰────╯  ╰────╯ ╰────╯ ╰────╯
 
 

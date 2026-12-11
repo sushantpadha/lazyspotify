@@ -871,3 +871,18 @@ func TestUnquotedHexColourWarns(t *testing.T) {
 		t.Fatalf("warnings = %q, want quote hint for accent", warns)
 	}
 }
+
+func TestNormalizeUIConfig(t *testing.T) {
+	ConfigWarnings()
+	out := normalizeUIConfig(UIConfig{Cassette: " Minimal ", PanelWidth: "huge"})
+	if out.Cassette != CassetteMinimal || out.PanelWidth != PanelMedium {
+		t.Fatalf("out = %+v", out)
+	}
+	warns := strings.Join(ConfigWarnings(), "\n")
+	if !strings.Contains(warns, `ui.panel_width "huge"`) || strings.Contains(warns, "ui.cassette") {
+		t.Fatalf("warnings = %q", warns)
+	}
+	if out := normalizeUIConfig(UIConfig{}); out != DefaultConfig().UI {
+		t.Fatalf("empty -> %+v", out)
+	}
+}

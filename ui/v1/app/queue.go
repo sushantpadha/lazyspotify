@@ -297,6 +297,7 @@ func (f *queueFeature) sections(m *Model, tracks []models.QueueTrack) []overlay.
 		// The index is part of the ID so the same track queued twice has two rows.
 		row := overlay.Row{ID: fmt.Sprintf("%d:%s", i, t.URI), Label: label, Data: queueRow{Index: i, URI: t.URI, Provider: t.Provider}}
 		if t.Provider == models.QueueProviderQueue {
+			row.Label = "+ " + row.Label
 			queued = append(queued, row)
 		} else {
 			ctx = append(ctx, row)
@@ -304,14 +305,14 @@ func (f *queueFeature) sections(m *Model, tracks []models.QueueTrack) []overlay.
 	}
 	var out []overlay.Section
 	if len(queued) > 0 {
-		out = append(out, overlay.Section{Header: "Next up", Rows: queued})
+		out = append(out, overlay.Section{Header: "Queued", Rows: queued})
 	}
 	if len(ctx) > 0 {
-		header := "Next from context"
+		header := "Up next from context"
 		if name := f.contextName(m); name != "" {
-			header = "Next from " + name
+			header = "Up next from " + name
 		}
-		out = append(out, overlay.Section{Header: header, Rows: ctx})
+		out = append(out, overlay.Section{Header: header, Divider: true, Rows: ctx})
 	}
 	return out
 }

@@ -54,9 +54,7 @@ func styleList(l *list.Model) {
 	l.SetDelegate(delegate)
 
 	styles := list.New(nil, delegate, 0, 0).Styles
-	if t := theme.Current(); t.Themed {
-		styles.Title = styles.Title.Background(t.AccentDim).Foreground(t.LabelBg)
-	}
+	theme.Current().StyleList(&styles)
 	styles.Title = styles.Title.MarginLeft(1)
 	styles.TitleBar = lipgloss.NewStyle().MarginBottom(1)
 	styles.NoItems = styles.NoItems.Foreground(theme.Current().Muted)
