@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/spf13/viper"
 )
 
 // Built-in theme names accepted by theme.name. ui/v1/theme defines their colours.
@@ -34,6 +36,22 @@ func ThemeNames() []string { return slices.Clone(themeNames) }
 type ThemeConfig struct {
 	Name   string            `mapstructure:"name"`
 	Colors map[string]string `mapstructure:"colors"`
+}
+
+// keepNullThemeColors puts back theme.colors keys whose YAML value was null as
+// "", so normalizeThemeConfig can warn. An unquoted `accent: #8ec07c` is a YAML
+// comment: the key arrives null and Unmarshal drops it without a trace.
+func keepNullThemeColors(v *viper.Viper, tc *ThemeConfig) {
+	raw, _ := v.Get("theme.colors").(map[string]any)
+	for key, val := range raw {
+		if val != nil {
+			continue
+		}
+		if tc.Colors == nil {
+			tc.Colors = map[string]string{}
+		}
+		tc.Colors[key] = ""
+	}
 }
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

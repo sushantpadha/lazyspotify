@@ -234,6 +234,7 @@ func LoadConfig() (AppConfig, error) {
 		return AppConfig{}, fmt.Errorf("failed to parse config: %w", err)
 	}
 	config.Visualizer.FPS = min(max(config.Visualizer.FPS, minVisualizerFPS), maxVisualizerFPS)
+	keepNullThemeColors(v, &config.Theme)
 	config.Theme = normalizeThemeConfig(config.Theme)
 	return config, nil
 }
