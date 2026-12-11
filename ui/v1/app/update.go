@@ -60,6 +60,8 @@ func (m *Model) handleShellInput(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		case key.Matches(msg, m.keys.Quit):
 			return tea.Quit, true
+		case key.Matches(msg, m.keys.Redraw):
+			return tea.ClearScreen, true
 		}
 	case tea.WindowSizeMsg:
 		m.setSize(msg.Width, msg.Height)
