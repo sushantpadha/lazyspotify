@@ -136,6 +136,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 	case playerEventMsg:
 		m.applyPlayerEvent(msg.event)
 		m.session.OnEvent(msg.event)
+		m.hooks.OnEvent(msg.event)
 		m.updatePlayerStatus()
 		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event)), true
 	case playerEventsClosedMsg:
