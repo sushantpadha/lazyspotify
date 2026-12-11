@@ -55,7 +55,13 @@ Done in session 3:
 Steps 1, 2 and 4 below are done: cloud branch fast-forwarded into local `main`; daemon review fixes
 were already committed on `lazyspotify-queue` (0153feb, 91fa30b, e3c7055) and `make daemon` rebuilt;
 D06 reviewed (9 findings, 6 fixed in t/d08-theme-fixes + 279f74b YAML quote hint). Tests green.
-Now at step 5 (playtest with the user). Step 3 (pin bump) waits on the user pushing the daemon.
+Now at step 5 (playtest with the user).
+
+Playtest round 1 (user): **queue broken in the daemon**: queued track never plays (next context track
+is prefetched instead), `/player/queue` listing goes stale after the track advances, two adds listed
+as one, names always empty ("Unknown track"). An Opus agent is fixing it on `lazyspotify-queue`.
+Local `main` pushed to `origin/main` (fast-forward, user OK). User wants a **settings menu** (lane F
+in ROADMAP) grilled and specced in a fresh session; lyrics toggle there with an lrclib.net note. Step 3 (pin bump) waits on the user pushing the daemon.
 
 ## Next steps (local session, in order)
 
@@ -111,5 +117,5 @@ Architecture explainer for the user: https://claude.ai/artifact/8N8hjJMZWVuuE1bX
 ## Opening prompt for the next session
 
 > Read `.scratch/HANDOFF.md`, `CLAUDE.md`, `.scratch/ROADMAP.md` and `.scratch/DECISIONS.md`.
-> Continue as orchestrator from "Next steps (local session)": pull the cloud branch, finish the
-> daemon fixes, review D06, then walk me through the try-by-hand checklist.
+> Check the daemon queue fix landed (`git log lazyspotify-queue` in `../go-librespot`), finish the
+> playtest, then grill lane F (settings menu) with `/grilling` and write its spec + tickets.

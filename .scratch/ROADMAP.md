@@ -41,6 +41,7 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 | B Headline | `headline` | done | Recent panel, resume, visualizer. |
 | C Playback & library | `playback-library` | built, merged | Merged to `main`. Awaiting hand test + daemon pin bump; then `done`. |
 | D UX | `ux` | built, merged | D01-D06 merged to `main` (session 3, cloud). D06 not yet reviewed. Awaiting hand test. |
+| F Settings menu | `settings` | backlog | Asked for 2026-12-11. Grill + spec in a fresh session. |
 | E Robustness & shipping | `shipping` | backlog | E3 last: packages whatever landed. |
 
 ---
@@ -177,6 +178,17 @@ art (`player.style: cassette|minimal`).
 - Release on tag. Keep this repo's `debian/` as the base.
 
 ---
+
+## F — Settings menu
+
+User request (2026-12-11): an in-app settings menu instead of more hotkeys.
+- Toggles/choices for: theme (default/gruvbox/mono), lyrics on/off, visualizer on/off, cassette
+  style (needs the alternate art skipped in D6), width of the text/media panel, and other existing
+  config keys where it makes sense.
+- Lyrics entry must say next to it that it sends track/artist/album/duration to lrclib.net.
+- Open questions for the grill: how it opens (key? `?`-style overlay?), live apply vs restart,
+  writes back to `config.yml` or to `core/state`, whether `v`/`y` hotkeys stay, which config keys
+  are exposed, reset-to-default.
 
 ## Out of scope (for now)
 Local files / other providers (upstream #14), proxy support (#40), macOS-specific issues
