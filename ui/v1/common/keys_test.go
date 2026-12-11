@@ -59,3 +59,46 @@ func TestHeadlineBindings(t *testing.T) {
 		}
 	}
 }
+
+func TestLaneCKeysAreBound(t *testing.T) {
+	k := NewAppKeyMap()
+	for _, tt := range []struct {
+		name string
+		b    key.Binding
+		key  string
+	}{
+		{"AddToQueue", k.AddToQueue, "a"},
+		{"OpenQueue", k.OpenQueue, "Q"},
+		{"Repeat", k.Repeat, "r"},
+		{"Like", k.Like, "L"},
+		{"AddToPlaylist", k.AddToPlaylist, "+"},
+		{"Output", k.Output, "o"},
+	} {
+		if keys := tt.b.Keys(); len(keys) != 1 || keys[0] != tt.key {
+			t.Errorf("%s keys = %v, want [%s]", tt.name, keys, tt.key)
+		}
+	}
+}
+
+func TestFullHelpListsLaneCKeysPerPanelState(t *testing.T) {
+	closed := NewAppKeyMap().FullHelp()
+	for _, e := range [][2]string{{"r", "repeat"}, {"L", "like"}, {"+", "add to playlist"}, {"o", "output device"}, {"Q", "queue"}} {
+		if !hasHelpEntry(closed, e[0], e[1]) {
+			t.Errorf("panel closed: help lacks %v", e)
+		}
+	}
+	if hasHelpEntry(closed, "a", "add to queue") {
+		t.Error("panel closed: a does nothing, so help must not list it")
+	}
+	open := NewAppKeyMap().WithMediaPanelOpen(true).FullHelp()
+	for _, e := range [][2]string{{"a", "add to queue"}, {"L", "like"}, {"+", "add to playlist"}, {"Q", "queue"}} {
+		if !hasHelpEntry(open, e[0], e[1]) {
+			t.Errorf("panel open: help lacks %v", e)
+		}
+	}
+	for _, e := range [][2]string{{"r", "repeat"}, {"o", "output device"}} {
+		if hasHelpEntry(open, e[0], e[1]) {
+			t.Errorf("panel open: help lists %v, which only works with the panel closed", e)
+		}
+	}
+}
