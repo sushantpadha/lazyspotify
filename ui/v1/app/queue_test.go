@@ -102,6 +102,7 @@ func TestQueueAddPartialFailure(t *testing.T) {
 func TestQueueAddArtistAndClosedPanel(t *testing.T) {
 	h := newHarness(t, 120, 40)
 	h.Emit(testSongEvent())
+	h.daemon.Reset()
 	h.Key("a") // panel closed: nothing
 	if len(h.daemon.Requests()) != 0 {
 		t.Fatalf("requests with panel closed: %+v", h.daemon.Requests())
