@@ -57,9 +57,11 @@ were already committed on `lazyspotify-queue` (0153feb, 91fa30b, e3c7055) and `m
 D06 reviewed (9 findings, 6 fixed in t/d08-theme-fixes + 279f74b YAML quote hint). Tests green.
 Now at step 5 (playtest with the user).
 
-Playtest round 1 (user): **queue broken in the daemon**: queued track never plays (next context track
-is prefetched instead), `/player/queue` listing goes stale after the track advances, two adds listed
-as one, names always empty ("Unknown track"). An Opus agent is fixing it on `lazyspotify-queue`.
+Playtest round 1 (user): "queue doesn't work". Root cause: daemon queue listing returned empty names
+(metadata fetcher is nil unless `metadata.enabled`), so the overlay showed "Unknown track". Fixed in
+daemon `3ba8478` (own small name cache), `make daemon` rebuilt; needs a restart + retest. The other
+symptoms (context track played, one queued entry left) were correct playback: the queued track was
+also the next-but-two playlist track. Possible app follow-up: mark a queued copy of a context track.
 Local `main` pushed to `origin/main` (fast-forward, user OK). User wants a **settings menu** (lane F
 in ROADMAP) grilled and specced in a fresh session; lyrics toggle there with an lrclib.net note. Step 3 (pin bump) waits on the user pushing the daemon.
 
