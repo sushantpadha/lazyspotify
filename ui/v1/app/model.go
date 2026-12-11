@@ -17,6 +17,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
 
 	"github.com/dubeyKartikay/lazyspotify/core/history"
+	"github.com/dubeyKartikay/lazyspotify/core/hooks"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	coreplayer "github.com/dubeyKartikay/lazyspotify/core/player"
 	"github.com/dubeyKartikay/lazyspotify/core/session"
@@ -46,6 +47,7 @@ type Model struct {
 	requestHandlers    map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd
 	history            *history.Tracker
 	session            *session.Saver
+	hooks              *hooks.Runner
 	visualizer         *visualizer.Model
 }
 
@@ -116,6 +118,7 @@ func NewModel() *Model {
 		keys:        keys,
 		history:     newHistory(),
 		session:     newSession(),
+		hooks:       hooks.New(utils.GetConfig().Hooks.OnTrackChange),
 		visualizer:  visualizer.New(),
 	}
 	model.requestHandlers = map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd{

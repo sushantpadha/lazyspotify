@@ -134,6 +134,9 @@ type AppConfig struct {
 		Enabled bool `mapstructure:"enabled"`
 		FPS     int  `mapstructure:"fps"`
 	} `mapstructure:"visualizer"`
+	Hooks struct {
+		OnTrackChange []string `mapstructure:"on_track_change"`
+	} `mapstructure:"hooks"`
 }
 
 func (c AppConfig) SpotifyClientID() string {
@@ -356,4 +359,5 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("session.resume", defaults.Session.Resume)
 	v.SetDefault("visualizer.enabled", defaults.Visualizer.Enabled)
 	v.SetDefault("visualizer.fps", defaults.Visualizer.FPS)
+	v.SetDefault("hooks.on_track_change", defaults.Hooks.OnTrackChange)
 }
