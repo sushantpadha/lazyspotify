@@ -1,6 +1,6 @@
 # 03 Repeat `r`
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/c03-repeat
 Blocked by: 02
 

@@ -139,6 +139,8 @@ func eventData(ev models.PlayerEvent) any {
 		return ev.Seek
 	case models.EventTypeVolume:
 		return ev.Volume
+	case models.EventTypeRepeatContext, models.EventTypeRepeatTrack:
+		return ev.Repeat
 	}
 	return nil
 }
