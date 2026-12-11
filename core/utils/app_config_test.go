@@ -721,3 +721,21 @@ func TestSetConfigRestores(t *testing.T) {
 		t.Fatalf("config not restored: max_entries = %d, want %d", got.History.MaxEntries, before.History.MaxEntries)
 	}
 }
+
+func TestLoadConfigLyrics(t *testing.T) {
+	writeTestConfig(t, "")
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "lrclib" {
+		t.Fatalf("lyrics defaults = %+v", cfg.Lyrics)
+	}
+	writeTestConfig(t, "lyrics:\n  enabled: false\n  provider: other\n")
+	if cfg, err = LoadConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "other" {
+		t.Fatalf("lyrics overrides = %+v", cfg.Lyrics)
+	}
+}

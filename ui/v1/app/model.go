@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uiauth "github.com/dubeyKartikay/lazyspotify/ui/v1/auth"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/lyrics"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/mediacenter"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
@@ -49,6 +50,7 @@ type Model struct {
 	session            *session.Saver
 	hooks              *hooks.Runner
 	visualizer         *visualizer.Model
+	lyrics             *lyrics.Model
 }
 
 type mediaLoadedMsg struct {
@@ -120,6 +122,7 @@ func NewModel() *Model {
 		session:     newSession(),
 		hooks:       hooks.New(utils.GetConfig().Hooks.OnTrackChange),
 		visualizer:  visualizer.New(),
+		lyrics:      lyrics.New(newLyricsProvider()),
 	}
 	model.requestHandlers = map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd{
 		common.GetUserPlaylists:   model.handleGetUserPlaylists,

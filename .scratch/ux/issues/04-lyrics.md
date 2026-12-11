@@ -1,6 +1,6 @@
 # 04 Lyrics `y`
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/d04-lyrics
 Blocked by: 01
 

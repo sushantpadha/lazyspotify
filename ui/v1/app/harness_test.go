@@ -17,6 +17,7 @@ import (
 
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	coreplayer "github.com/dubeyKartikay/lazyspotify/core/player"
+	"github.com/dubeyKartikay/lazyspotify/core/utils"
 	"github.com/dubeyKartikay/lazyspotify/internal/testkit/fakedaemon"
 	"github.com/dubeyKartikay/lazyspotify/internal/testkit/fakewebapi"
 	"github.com/dubeyKartikay/lazyspotify/librespot"
@@ -85,6 +86,11 @@ func newHarnessWith(t *testing.T, dir string, w, h int, setup func(*harness)) *h
 		t.Setenv(env, filepath.Join(dir, sub))
 	}
 
+	if !lyricsInUse { // keep the lyrics pane (and any fetch) out of tests that don't ask for it
+		cfg := utils.GetConfig()
+		cfg.Lyrics.Enabled = false
+		t.Cleanup(utils.SetConfig(cfg))
+	}
 	hs := &harness{t: t, daemon: fakedaemon.New(t), web: fakewebapi.New(t), events: make(chan tea.Msg, 1), frames: make(chan tea.Msg, 8)}
 	hs.m = NewModel()
 	hs.m.player = coreplayer.NewWithLibrespot(librespot.Connect(context.Background(), hs.daemon.URL()))

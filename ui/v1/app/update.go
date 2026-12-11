@@ -74,6 +74,9 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.visualizer.Update(msg, m.playing); ok {
 		return cmd, true
 	}
+	if m.lyrics.Update(msg) {
+		return nil, true
+	}
 	switch msg := msg.(type) {
 	case deviceAuthMsg:
 		if m.playerReady {
@@ -140,7 +143,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.session.OnEvent(msg.event)
 		m.hooks.OnEvent(msg.event)
 		m.updatePlayerStatus()
-		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event)), true
+		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event), m.lyricsOnEvent(msg.event)), true
 	case playerEventsClosedMsg:
 		logger.Log.Warn().Msg("player events stream closed")
 		return nil, true
@@ -207,6 +210,12 @@ func (m *Model) handleTransportInput(msg tea.Msg, centerCmd tea.Cmd) (tea.Cmd, b
 		return tea.Batch(m.shuffleCmd(), centerCmd), true
 	case key.Matches(keyMsg, m.keys.Visualizer):
 		return tea.Batch(m.visualizer.Toggle(), centerCmd), true
+	case key.Matches(keyMsg, m.keys.Lyrics):
+		return tea.Batch(m.lyrics.Toggle(), centerCmd), true
+	case key.Matches(keyMsg, m.keys.InfoScrollUp) && m.lyrics.Scroll(-1):
+		return centerCmd, true
+	case key.Matches(keyMsg, m.keys.InfoScrollDown) && m.lyrics.Scroll(1):
+		return centerCmd, true
 	}
 
 	return nil, false
