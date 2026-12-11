@@ -42,6 +42,7 @@ and update its status table when a lane changes phase.
 - Time-driven features take an injected `now func() time.Time` and are advanced from `ticker.TickMsg` and player events (see `core/history`, `core/session`). In tests: `useFakeClock` + `h.listen(clk, d)`.
 - Restarts: `newHarnessIn(t, dir, w, h)` reuses a state dir; `newHarnessWith(..., setup)` runs a step before startup (e.g. force a daemon error). `h.startup` holds requests sent during startup.
 - External processes (cava): fake script in `testdata`, `newHarness` empties `PATH`, long-running reader cmds run in the background like `waitForPlayerEvent`.
+- The real daemon loads tracks asynchronously: `/player/play` returns before the track is loaded, and a `seek`/`shuffle` sent right after is silently dropped. Wait for the `metadata` event before follow-up commands. The fake daemon doesn't model this, so assert request order around `h.Emit`.
 - Album/playlist context rule: `models.IsReplayableContext`. Don't re-implement it.
 - `core/state`: the envelope version is fixed; version your own data inside it.
 
