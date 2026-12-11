@@ -26,25 +26,28 @@ func (m *Model) StopLoading() {
 }
 
 func (m *Model) SetContent(entities []common.Entity, kind common.ListKind) tea.Cmd {
-	items := make([]listItem, 0, len(entities))
-	for _, entity := range entities {
-		if entity.Name == "" {
-			continue
-		}
-		items = append(items, listItem{entity: entity})
-	}
-
 	m.kind = kind
 	m.items = entities
 	m.StopLoading()
-
-	bubbleItems := make([]list.Item, 0, len(items))
-	for _, entry := range items {
-		bubbleItems = append(bubbleItems, entry)
+	if m.filter.on {
+		if !m.filter.full && !m.filter.loading {
+			m.filter.src = entities
+		}
+		return m.applyFilter()
 	}
-	setItemsCmd := m.list.SetItems(bubbleItems)
+	setItemsCmd := m.setEntities(entities)
 	logger.Log.Info().Any("items", entities).Int("kind", int(kind)).Msg("set content")
 	return setItemsCmd
+}
+
+func (m *Model) setEntities(entities []common.Entity) tea.Cmd {
+	bubbleItems := make([]list.Item, 0, len(entities))
+	for _, entity := range entities {
+		if entity.Name != "" {
+			bubbleItems = append(bubbleItems, listItem{entity: entity})
+		}
+	}
+	return m.list.SetItems(bubbleItems)
 }
 
 func (m *Model) ApplyPagination(info common.PaginationInfo, request common.MediaRequest) {

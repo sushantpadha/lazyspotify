@@ -49,6 +49,8 @@ type MediaRequest struct {
 	ContextURI  string
 	Query       string
 	ShowLoading bool
+	// Accumulate marks a page fetched only to fill the filter's full list.
+	Accumulate bool
 	// ContextName is the display name of the playlist/album the request is
 	// about (EntityURI when opening one, ContextURI when playing from one).
 	ContextName string

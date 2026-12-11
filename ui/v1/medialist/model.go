@@ -36,6 +36,7 @@ type Model struct {
 	state      State
 	pagination PaginationState
 	request    common.MediaRequest
+	filter     filterState
 }
 
 func NewModel(kind common.ListKind) Model {

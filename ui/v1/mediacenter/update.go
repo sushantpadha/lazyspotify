@@ -8,6 +8,9 @@ import (
 func (m *Model) Update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
+		if m.mediaListOpen && m.mediaPanel.TypingActive() {
+			return m.mediaPanel.Update(msg)
+		}
 		switch {
 		case key.Matches(msg, m.keys.TogglePanel):
 			m.mediaListOpen = !m.mediaListOpen

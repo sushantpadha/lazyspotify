@@ -1,6 +1,6 @@
 # 03 Filter current list `f`
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/d03-filter
 Blocked by: 01
 

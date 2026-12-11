@@ -15,6 +15,9 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 		if m.searchFocused {
 			return m.updateSearchInput(msg)
 		}
+		if m.activePanel().activeList().FilterFocused() {
+			return m.updateFilterInput(msg)
+		}
 		if key.Matches(msg, m.keys.MoreInfo) {
 			return m.toggleInfo()
 		}
@@ -35,6 +38,12 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 				m.infoViewport.PageDown()
 				return nil
 			}
+		}
+		if key.Matches(msg, m.keys.Filter) {
+			return m.startFilter()
+		}
+		if key.Matches(msg, m.keys.Cancel) && m.activePanel().activeList().FilterActive() {
+			return m.clearFilter()
 		}
 		if key.Matches(msg, m.keys.Search) {
 			return m.focusSearch()
@@ -184,6 +193,12 @@ func (p *panel) SetStatus(message string) tea.Cmd {
 }
 
 func (p *panel) SetContent(entities []common.Entity, kind common.ListKind, pagination common.PaginationInfo, request common.MediaRequest) tea.Cmd {
+	if request.Accumulate {
+		if next, more := p.activeList().AddFilterPage(entities, pagination, request); more {
+			return func() tea.Msg { return next }
+		}
+		return nil
+	}
 	// A Recent refresh of the view on screen keeps the user's place in it.
 	prev, hadPrev := p.activeList().SelectedEntity()
 	keepPlace := hadPrev && p.kind == common.Recent && request.Kind == p.activeList().Request().Kind
