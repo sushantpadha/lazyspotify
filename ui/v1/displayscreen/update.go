@@ -5,6 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	ansi "github.com/charmbracelet/x/ansi"
+	"github.com/dubeyKartikay/lazyspotify/core/textutil"
 	"github.com/dubeyKartikay/lazyspotify/core/ticker"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
 )
@@ -43,7 +44,7 @@ func (m *Model) scrollText(text string, width int) string {
 	if width <= 0 {
 		return ""
 	}
-	if ansi.StringWidth(text) <= width {
+	if textutil.Width(text) <= width {
 		return text
 	}
 
@@ -62,7 +63,7 @@ func (m *Model) scrollSpan(text string) int {
 	if text == "" {
 		return 0
 	}
-	return ansi.StringWidth(text + scrollGap)
+	return textutil.Width(text + scrollGap)
 }
 
 // ResetDisplay shows the idle banner again.

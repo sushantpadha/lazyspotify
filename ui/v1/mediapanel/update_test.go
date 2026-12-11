@@ -351,3 +351,50 @@ func requestForActiveList(model *Model) common.MediaRequest {
 
 	return request
 }
+
+func filterPanel(t *testing.T) (*Model, common.MediaRequest) {
+	t.Helper()
+	model := NewModel(common.NewAppKeyMap())
+	model.SetSize(60, 20)
+	var page1 []common.Entity
+	for i := range 10 {
+		page1 = append(page1, common.Entity{ID: "p" + string(rune('a'+i)), Name: "Playlist " + string(rune('A'+i))})
+	}
+	setActivePanelContentWithPagination(t, &model, page1,
+		common.PaginationInfo{CurrentPage: 1, TotalPages: 2, TotalItems: 20, HasNext: true, NextCursor: "10"},
+		common.MediaRequest{Kind: common.GetUserPlaylists, PanelKind: common.Playlists, Page: 1, ShowLoading: true})
+	l := model.activePanel().activeList()
+	l.BeginFilter() // what `f` does, without running its cmds
+	return &model, l.FullLoadRequest()
+}
+
+func TestOpeningListDuringFilterLoadKeepsPagesWithTheirList(t *testing.T) {
+	model, req := filterPanel(t)
+	model.Update(keyCode(tea.KeyEnter)) // open the highlighted playlist while "Loading all…"
+	if model.activePanel().depth() != 2 {
+		t.Fatalf("depth = %d, want the playlist opened", model.activePanel().depth())
+	}
+	child := model.activePanel().activeList()
+	model.SetContent([]common.Entity{{ID: "x", Name: "Stray"}}, common.Playlists,
+		common.PaginationInfo{CurrentPage: 1, TotalPages: 2, TotalItems: 20, HasNext: true, NextCursor: "10"}, req)
+	model.SetContent([]common.Entity{{ID: "y", Name: "Stray 2"}}, common.Playlists,
+		common.PaginationInfo{CurrentPage: 2, TotalPages: 2, TotalItems: 20}, func() common.MediaRequest { r := req; r.Page, r.Cursor = 2, "10"; return r }())
+	if child.FilterActive() || strings.Contains(child.View(), "Stray") {
+		t.Fatal("the opened list received the old list's pages")
+	}
+	parent := &model.activePanel().lists.Items[0]
+	if strings.Contains(parent.View(), "Loading all") {
+		t.Fatal("the old list is stuck on Loading all…")
+	}
+}
+
+func TestPageKeysIgnoredWhileFilterActive(t *testing.T) {
+	model, _ := filterPanel(t)
+	model.activePanel().activeList().BlurFilter()
+	cmd := model.Update(textKey("]"))
+	if cmd != nil {
+		if _, ok := cmd().(common.MediaRequest); ok {
+			t.Fatal("] requested another page while a filter is active")
+		}
+	}
+}

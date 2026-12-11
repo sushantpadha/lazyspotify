@@ -15,6 +15,9 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 		if m.searchFocused {
 			return m.updateSearchInput(msg)
 		}
+		if m.activePanel().activeList().FilterFocused() {
+			return m.updateFilterInput(msg)
+		}
 		if key.Matches(msg, m.keys.MoreInfo) {
 			return m.toggleInfo()
 		}
@@ -35,6 +38,12 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 				m.infoViewport.PageDown()
 				return nil
 			}
+		}
+		if key.Matches(msg, m.keys.Filter) {
+			return m.startFilter()
+		}
+		if key.Matches(msg, m.keys.Cancel) && m.activePanel().activeList().FilterActive() {
+			return m.clearFilter()
 		}
 		if key.Matches(msg, m.keys.Search) {
 			return m.focusSearch()
@@ -113,6 +122,23 @@ func (m *Model) updateSearchInput(msg tea.KeyPressMsg) tea.Cmd {
 	return cmd
 }
 
+// filterOwner is the list in the stack whose current filter run made req.
+func (p *panel) filterOwner(req common.MediaRequest) *medialist.Model {
+	for i := range p.lists.Items {
+		if p.lists.Items[i].OwnsFilterRequest(req) {
+			return &p.lists.Items[i]
+		}
+	}
+	return nil
+}
+
+// FilterLoadFailed ends the full-load run that req belongs to.
+func (m *Model) FilterLoadFailed(req common.MediaRequest) {
+	if l := m.panelForKind(req.PanelKind).filterOwner(req); l != nil {
+		l.FilterLoadFailed(req)
+	}
+}
+
 func (p *panel) activeList() *medialist.Model {
 	return p.lists.Peek()
 }
@@ -121,6 +147,9 @@ func (p *panel) Update(msg tea.Msg, keys common.AppKeyMap) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch {
+		case (key.Matches(msg, keys.NextPage) || key.Matches(msg, keys.PrevPage)) && p.activeList().FilterActive():
+			// paging would change the pager but not the filtered rows
+			return p.activeList().SetStatus("Clear the filter to change page")
 		case key.Matches(msg, keys.Select):
 			cmds := []tea.Cmd{}
 			if req, ok := p.selectedAction(); ok {
@@ -184,6 +213,15 @@ func (p *panel) SetStatus(message string) tea.Cmd {
 }
 
 func (p *panel) SetContent(entities []common.Entity, kind common.ListKind, pagination common.PaginationInfo, request common.MediaRequest) tea.Cmd {
+	if request.Accumulate {
+		// Only the list whose filter run asked for the page takes it; a stale page is dropped.
+		if l := p.filterOwner(request); l != nil {
+			if next, more := l.AddFilterPage(entities, pagination, request); more {
+				return func() tea.Msg { return next }
+			}
+		}
+		return nil
+	}
 	// A Recent refresh of the view on screen keeps the user's place in it.
 	prev, hadPrev := p.activeList().SelectedEntity()
 	keepPlace := hadPrev && p.kind == common.Recent && request.Kind == p.activeList().Request().Kind

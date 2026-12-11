@@ -26,25 +26,28 @@ func (m *Model) StopLoading() {
 }
 
 func (m *Model) SetContent(entities []common.Entity, kind common.ListKind) tea.Cmd {
-	items := make([]listItem, 0, len(entities))
-	for _, entity := range entities {
-		if entity.Name == "" {
-			continue
-		}
-		items = append(items, listItem{entity: entity})
-	}
-
 	m.kind = kind
 	m.items = entities
 	m.StopLoading()
-
-	bubbleItems := make([]list.Item, 0, len(items))
-	for _, entry := range items {
-		bubbleItems = append(bubbleItems, entry)
+	if m.filter.on {
+		if !m.filter.full && !m.filter.loading {
+			m.filter.src = entities
+		}
+		return m.applyFilter(true)
 	}
-	setItemsCmd := m.list.SetItems(bubbleItems)
+	setItemsCmd := m.setEntities(entities)
 	logger.Log.Info().Any("items", entities).Int("kind", int(kind)).Msg("set content")
 	return setItemsCmd
+}
+
+func (m *Model) setEntities(entities []common.Entity) tea.Cmd {
+	bubbleItems := make([]list.Item, 0, len(entities))
+	for _, entity := range entities {
+		if entity.Name != "" {
+			bubbleItems = append(bubbleItems, listItem{entity: entity})
+		}
+	}
+	return m.list.SetItems(bubbleItems)
 }
 
 func (m *Model) ApplyPagination(info common.PaginationInfo, request common.MediaRequest) {
@@ -151,16 +154,18 @@ func (m *Model) Index() int {
 }
 
 // Reselect selects the first item matching match, else the item at fallback
-// (clamped). It keeps a selection stable across a content refresh.
-func (m *Model) Reselect(match func(common.Entity) bool, fallback int) {
+// (clamped). It keeps a selection stable across a content refresh and reports
+// whether match found an item.
+func (m *Model) Reselect(match func(common.Entity) bool, fallback int) bool {
 	items := m.list.Items()
 	for i, it := range items {
 		if li, ok := it.(listItem); ok && match(li.entity) {
 			m.list.Select(i)
-			return
+			return true
 		}
 	}
 	if len(items) > 0 {
 		m.list.Select(min(max(fallback, 0), len(items)-1))
 	}
+	return false
 }

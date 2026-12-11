@@ -30,8 +30,9 @@ func (m *Model) target() (target, bool) {
 	return target{Entity: common.Entity{ID: m.songInfo.URI, Name: m.songInfo.Title, Desc: m.songInfo.Artist}, Kind: common.Tracks}, true
 }
 
-// textInputFocused reports whether a text input owns the keyboard, in which
+// textInputFocused reports whether a text input (search, list filter, overlay
+// filter) owns the keyboard, in which
 // case single-letter feature keys must not fire.
 func (m *Model) textInputFocused() bool {
-	return m.mediaCenter.SearchFocused() || (m.overlay != nil && m.overlay.HasFilter())
+	return m.mediaCenter.SearchFocused() || m.mediaCenter.TypingActive() || (m.overlay != nil && m.overlay.HasFilter())
 }

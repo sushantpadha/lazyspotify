@@ -74,6 +74,16 @@ func (m *Model) SetContent(entities []common.Entity, kind common.ListKind, pagin
 	return m.mediaPanel.SetContent(entities, kind, pagination, request)
 }
 
+// FilterLoadFailed ends a filter's full load that hit an error.
+func (m *Model) FilterLoadFailed(request common.MediaRequest) {
+	m.mediaPanel.FilterLoadFailed(request)
+}
+
+// TypingActive is true while a text input in the media panel has the keyboard.
+func (m *Model) TypingActive() bool {
+	return m.mediaListOpen && m.mediaPanel.TypingActive()
+}
+
 func (m *Model) SetStatus(kind common.ListKind, message string) tea.Cmd {
 	return m.mediaPanel.SetStatus(kind, message)
 }

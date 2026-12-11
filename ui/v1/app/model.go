@@ -12,12 +12,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uiauth "github.com/dubeyKartikay/lazyspotify/ui/v1/auth"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/lyrics"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/mediacenter"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/overlay"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
 
 	"github.com/dubeyKartikay/lazyspotify/core/history"
+	"github.com/dubeyKartikay/lazyspotify/core/hooks"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	coreplayer "github.com/dubeyKartikay/lazyspotify/core/player"
 	"github.com/dubeyKartikay/lazyspotify/core/session"
@@ -47,7 +49,9 @@ type Model struct {
 	requestHandlers    map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd
 	history            *history.Tracker
 	session            *session.Saver
+	hooks              *hooks.Runner
 	visualizer         *visualizer.Model
+	lyrics             *lyrics.Model
 	overlay            *overlay.Model // open overlay, nil when closed; see overlay.go
 	features           []feature      // lane C features; see features.go
 	now                func() time.Time
@@ -121,7 +125,9 @@ func NewModel() *Model {
 		keys:        keys,
 		history:     newHistory(),
 		session:     newSession(),
+		hooks:       hooks.New(utils.GetConfig().Hooks.OnTrackChange),
 		visualizer:  visualizer.New(),
+		lyrics:      lyrics.New(newLyricsProvider()),
 		features:    newFeatures(),
 		now:         time.Now,
 	}
@@ -182,6 +188,7 @@ func (m *Model) setSize(width, height int) {
 
 func (m *Model) shutdown() {
 	m.visualizer.Stop()
+	m.hooks.Close()
 	m.session.Save(m.player.Shuffled())
 	if m.player == nil {
 		return

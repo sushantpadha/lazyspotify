@@ -8,7 +8,11 @@ func (m Model) View() string {
 	listWidth := m.width - 4
 	listHeight := m.height - 1
 	footer := ""
-	if m.pager.TotalPages > 1 {
+	filterLine := m.filterView()
+	if filterLine != "" {
+		listHeight--
+	}
+	if m.pager.TotalPages > 1 && filterLine == "" {
 		footer = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack).Render(m.pager.View())
 	}
 	if listHeight < 1 {
@@ -20,7 +24,7 @@ func (m Model) View() string {
 		m.list.SetItems(nil)
 	}
 	if footer == "" {
-		return m.list.View()
+		return withFilterLine(filterLine, m.list.View())
 	}
 	layers := []*lipgloss.Layer{
 		lipgloss.NewLayer(m.list.View()).ID("list"),

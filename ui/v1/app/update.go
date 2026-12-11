@@ -60,7 +60,7 @@ func (m *Model) handleShellInput(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch {
-		case key.Matches(msg, m.keys.ToggleHelp):
+		case key.Matches(msg, m.keys.ToggleHelp) && !m.mediaCenter.TypingActive():
 			if m.authModel != nil && m.authModel.State() < uiauth.Authenticated && m.authModel.EnteringCallback() {
 				return nil, false
 			}
@@ -68,6 +68,8 @@ func (m *Model) handleShellInput(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		case key.Matches(msg, m.keys.Quit):
 			return tea.Quit, true
+		case key.Matches(msg, m.keys.Redraw):
+			return tea.ClearScreen, true
 		}
 	case tea.WindowSizeMsg:
 		m.setSize(msg.Width, msg.Height)
@@ -79,6 +81,9 @@ func (m *Model) handleShellInput(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.visualizer.Update(msg, m.playing); ok {
 		return cmd, true
+	}
+	if m.lyrics.Update(msg) {
+		return nil, true
 	}
 	if cmd, ok := m.handleFeatureMsg(msg); ok {
 		return cmd, true
@@ -148,8 +153,9 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 	case playerEventMsg:
 		m.applyPlayerEvent(msg.event)
 		m.session.OnEvent(msg.event)
+		m.hooks.OnEvent(msg.event)
 		m.updatePlayerStatus()
-		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event), m.featuresEvent(msg.event)), true
+		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event), m.featuresEvent(msg.event), m.lyricsOnEvent(msg.event)), true
 	case playerEventsClosedMsg:
 		logger.Log.Warn().Msg("player events stream closed")
 		return nil, true
@@ -157,6 +163,10 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		return m.mediaCenter.SetContent(msg.entities, msg.kind, msg.pagination, msg.request), true
 	case mediaLoadErrMsg:
 		logger.Log.Error().Err(msg.err).Msg("failed to get user library")
+		if msg.request.Accumulate { // the filter's fetch-all: keep what arrived
+			m.mediaCenter.FilterLoadFailed(msg.request)
+			return m.mediaCenter.SetStatus(msg.request.PanelKind, "Failed to load all pages"), true
+		}
 		m.mediaCenter.StartLoading(msg.request.PanelKind)
 		return m.mediaCenter.SetStatus(msg.request.PanelKind, "Failed to load library"), true
 	case playTrackErrMsg:
@@ -216,6 +226,12 @@ func (m *Model) handleTransportInput(msg tea.Msg, centerCmd tea.Cmd) (tea.Cmd, b
 		return tea.Batch(m.shuffleCmd(), centerCmd), true
 	case key.Matches(keyMsg, m.keys.Visualizer):
 		return tea.Batch(m.visualizer.Toggle(), centerCmd), true
+	case key.Matches(keyMsg, m.keys.Lyrics):
+		return tea.Batch(m.lyrics.Toggle(), centerCmd), true
+	case key.Matches(keyMsg, m.keys.InfoScrollUp) && m.lyrics.Scroll(-1):
+		return centerCmd, true
+	case key.Matches(keyMsg, m.keys.InfoScrollDown) && m.lyrics.Scroll(1):
+		return centerCmd, true
 	}
 
 	return nil, false

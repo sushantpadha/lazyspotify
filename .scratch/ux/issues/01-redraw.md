@@ -1,6 +1,6 @@
 # 01 Redraw `ctrl+l` + key bindings
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/d01-redraw
 Blocked by: —
 

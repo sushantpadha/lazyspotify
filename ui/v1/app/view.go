@@ -27,6 +27,7 @@ func (m *Model) View() tea.View {
 	mediaCenterView := m.mediaCenter.View(m.width, m.height)
 	helpKeys := m.keys.WithMediaPanelOpen(m.mediaCenter.IsOpen()).WithInfoOpen(m.mediaCenter.InfoOpen())
 	helpKeys.Visualizer = m.visualizer.HelpBinding(helpKeys.Visualizer)
+	helpKeys.Lyrics = m.lyrics.HelpBinding(helpKeys.Lyrics)
 	helpLine := helpStyle.Width(m.width).Align(lipgloss.Center).Render(m.help.View(helpKeys))
 	if m.viewportTooSmall(mediaCenterView, helpLine) {
 		m.visualizer.View(m.width, 0) // no room: lets the visualizer stop cava
@@ -41,8 +42,13 @@ func (m *Model) View() tea.View {
 		helpRows = lipgloss.Height(helpLine)
 		layers = append(layers, lipgloss.NewLayer(helpLine).Y(m.height-helpRows).ID("help"))
 	}
+	stripRows := 0
 	if strip := m.visualizer.View(m.width, (m.height-lipgloss.Height(mediaCenterView))/2-helpRows); strip != "" {
-		layers = append(layers, lipgloss.NewLayer(strip).Y(m.height-helpRows-lipgloss.Height(strip)).ID("visualizer"))
+		stripRows = lipgloss.Height(strip)
+		layers = append(layers, lipgloss.NewLayer(strip).Y(m.height-helpRows-stripRows).ID("visualizer"))
+	}
+	if layer := m.lyricsLayer(mediaCenterView, helpRows+stripRows); layer != nil {
+		layers = append(layers, layer)
 	}
 	if layer := m.overlayLayer(); layer != nil {
 		layers = append(layers, layer)

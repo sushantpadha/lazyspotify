@@ -722,6 +722,24 @@ func TestSetConfigRestores(t *testing.T) {
 	}
 }
 
+func TestLoadConfigLyrics(t *testing.T) {
+	writeTestConfig(t, "")
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "lrclib" {
+		t.Fatalf("lyrics defaults = %+v", cfg.Lyrics)
+	}
+	writeTestConfig(t, "lyrics:\n  enabled: false\n  provider: other\n")
+	if cfg, err = LoadConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "other" {
+		t.Fatalf("lyrics overrides = %+v", cfg.Lyrics)
+	}
+}
+
 func TestLoadConfigReadsDaemonAudioBackend(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)

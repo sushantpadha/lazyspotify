@@ -29,6 +29,9 @@ type AppKeyMap struct {
 	ZenMode        key.Binding
 	Recent         key.Binding
 	Visualizer     key.Binding
+	Redraw         key.Binding
+	Filter         key.Binding
+	Lyrics         key.Binding
 	AddToQueue     key.Binding
 	OpenQueue      key.Binding
 	Repeat         key.Binding
@@ -137,6 +140,18 @@ func NewAppKeyMap() AppKeyMap {
 			key.WithKeys("v"),
 			key.WithHelp("v", "visualizer"),
 		),
+		Redraw: key.NewBinding(
+			key.WithKeys("ctrl+l"),
+			key.WithHelp("ctrl+l", "redraw"),
+		),
+		Filter: key.NewBinding(
+			key.WithKeys("f"),
+			key.WithHelp("f", "filter list"),
+		),
+		Lyrics: key.NewBinding(
+			key.WithKeys("y"),
+			key.WithHelp("y", "lyrics"),
+		),
 		AddToQueue: key.NewBinding(
 			key.WithKeys("a"),
 			key.WithHelp("a", "add to queue"),
@@ -171,7 +186,7 @@ func (k AppKeyMap) ShortHelp() []key.Binding {
 
 func (k AppKeyMap) FullHelp() [][]key.Binding {
 	help := [][]key.Binding{
-		{k.ToggleHelp, k.Quit, k.TogglePanel},
+		{k.ToggleHelp, k.Quit, k.TogglePanel, k.Redraw},
 	}
 	if k.MediaPanelOpen {
 		if k.InfoOpen {
@@ -195,7 +210,7 @@ func (k AppKeyMap) FullHelp() [][]key.Binding {
 	}
 	return append(help,
 		[]key.Binding{k.PlayPause, k.SeekForward, k.SeekBackward},
-		[]key.Binding{k.VolumeDown, k.VolumeUp, k.NextTrack, k.PrevTrack, k.Shuffle, k.Visualizer},
+		[]key.Binding{k.VolumeDown, k.VolumeUp, k.NextTrack, k.PrevTrack, k.Shuffle, k.Visualizer, k.Lyrics},
 		[]key.Binding{k.Repeat, k.Like, k.AddToPlaylist, k.Output, k.OpenQueue},
 	)
 }

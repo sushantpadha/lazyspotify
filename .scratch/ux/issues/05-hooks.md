@@ -1,6 +1,6 @@
 # 05 Track-change hooks + now-playing.json
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/d05-hooks
 Blocked by: —
 
