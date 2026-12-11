@@ -15,6 +15,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rs/zerolog"
 
+	"github.com/dubeyKartikay/lazyspotify/core/cache"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	coreplayer "github.com/dubeyKartikay/lazyspotify/core/player"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
@@ -55,6 +56,8 @@ type harness struct {
 	web    *fakewebapi.Server
 	events chan tea.Msg // results of the background waitForPlayerEvent cmd
 	frames chan tea.Msg // results of the background visualizer readFrame cmds
+	// refreshes holds the background waitForPageRefresh results, consumed by Refresh.
+	refreshes chan tea.Msg
 	// startup holds the requests made during startup, before the harness's Reset.
 	startup []fakedaemon.Request
 }
@@ -95,14 +98,15 @@ func newHarnessWith(t *testing.T, dir string, w, h int, setup func(*harness)) *h
 		}
 	}
 	cfg.Hooks.OnTrackChange = nil
-	if !lyricsInUse { // keep the lyrics pane (and any fetch) out of tests that don't ask for it
+	cfg.Cache.Enabled = cacheInUse // keep the disk cache out of tests that count Web API calls
+	if !lyricsInUse {              // keep the lyrics pane (and any fetch) out of tests that don't ask for it
 		cfg.Lyrics.Enabled = false
 	}
 	t.Cleanup(utils.SetConfig(cfg))
-	hs := &harness{t: t, daemon: fakedaemon.New(t), web: fakewebapi.New(t), events: make(chan tea.Msg, 1), frames: make(chan tea.Msg, 8)}
+	hs := &harness{t: t, daemon: fakedaemon.New(t), web: fakewebapi.New(t), events: make(chan tea.Msg, 1), frames: make(chan tea.Msg, 8), refreshes: make(chan tea.Msg, 1)}
 	hs.m = NewModel()
 	hs.m.player = coreplayer.NewWithLibrespot(librespot.Connect(context.Background(), hs.daemon.URL()))
-	hs.m.spotifyClient = hs.web.Client()
+	hs.m.spotifyClient = cache.New(hs.web.Client(), func() time.Time { return hs.m.now() })
 	t.Cleanup(hs.m.shutdown)
 
 	ctx, cancel := context.WithTimeout(context.Background(), cmdTimeout)
@@ -144,6 +148,9 @@ func (h *harness) run(cmd tea.Cmd) {
 		return
 	case strings.Contains(name, "waitForPlayerEvent"):
 		go func() { h.events <- cmd() }()
+		return
+	case strings.Contains(name, "waitForPageRefresh"):
+		go func() { h.refreshes <- cmd() }()
 		return
 	case strings.Contains(name, "readFrame"): // inlining may prefix the caller
 		go func() { h.frames <- cmd() }()

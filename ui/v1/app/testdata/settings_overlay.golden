@@ -10,7 +10,6 @@
 
                                       ╭──────────────────────────────────────────╮
                                       │   Test Song • Test Artist • Test Album   │
-                                      ╰──────────────────────────────────────────╯
                               ╭──────────────────────────────────────────────────────────╮
                               │ Settings                                                 │
                               │                                                          │
@@ -21,6 +20,7 @@
                               │     Listening history      on                            │
                               │     Seek step (ms)         ‹ 5000 ›                      │
                               │     Volume step            ‹ 20 ›                        │
+                              │     Clear cache                                          │
                               │     Reset all to defaults                                │
                               │                                                          │
                               │ h/l change  enter toggle  esc close                      │
