@@ -33,7 +33,7 @@ func (m *Model) SetContent(entities []common.Entity, kind common.ListKind) tea.C
 		if !m.filter.full && !m.filter.loading {
 			m.filter.src = entities
 		}
-		return m.applyFilter()
+		return m.applyFilter(true)
 	}
 	setItemsCmd := m.setEntities(entities)
 	logger.Log.Info().Any("items", entities).Int("kind", int(kind)).Msg("set content")
@@ -154,16 +154,18 @@ func (m *Model) Index() int {
 }
 
 // Reselect selects the first item matching match, else the item at fallback
-// (clamped). It keeps a selection stable across a content refresh.
-func (m *Model) Reselect(match func(common.Entity) bool, fallback int) {
+// (clamped). It keeps a selection stable across a content refresh and reports
+// whether match found an item.
+func (m *Model) Reselect(match func(common.Entity) bool, fallback int) bool {
 	items := m.list.Items()
 	for i, it := range items {
 		if li, ok := it.(listItem); ok && match(li.entity) {
 			m.list.Select(i)
-			return
+			return true
 		}
 	}
 	if len(items) > 0 {
 		m.list.Select(min(max(fallback, 0), len(items)-1))
 	}
+	return false
 }

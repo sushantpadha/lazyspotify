@@ -1,8 +1,11 @@
 package app
 
 import (
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/dubeyKartikay/lazyspotify/core/utils"
 )
 
 func (h *harness) typeText(s string) {
@@ -90,4 +93,57 @@ func TestSearchStillUsesWebSearch(t *testing.T) {
 	if webPaths(h, "/search") == 0 {
 		t.Fatal("/ search should call the Web API search")
 	}
+}
+
+func TestEscThenFilterDoesNotRefetchOrDuplicate(t *testing.T) {
+	h := newHarness(t, 120, 40)
+	h.Key("P")
+	h.Key("f")
+	h.Key("esc")
+	n := webPaths(h, "/me/playlists")
+	h.Key("f")
+	if got := webPaths(h, "/me/playlists"); got != n {
+		t.Fatalf("second filter fetched %d more pages, want none", got-n)
+	}
+	h.typeText("Playlist 1")
+	v := h.View()
+	if c := strings.Count(v, "Playlist 11"); c != 1 {
+		t.Fatalf("Playlist 11 shown %d times:\n%s", c, v)
+	}
+}
+
+func TestQuestionMarkTypesInFilterAndSearch(t *testing.T) {
+	h := newHarness(t, 120, 40)
+	h.Key("P")
+	h.Key("f")
+	h.typeText("a?")
+	if h.m.help.ShowAll {
+		t.Fatal("? toggled help while typing in the filter")
+	}
+	if !strings.Contains(h.View(), "Filter: a?") {
+		t.Fatalf("? not typed:\n%s", h.View())
+	}
+	h.Key("esc")
+	h.Key("/")
+	h.Key("?")
+	if h.m.help.ShowAll {
+		t.Fatal("? toggled help while typing in search")
+	}
+	h.Key("esc")
+	h.Key("?")
+	if !h.m.help.ShowAll {
+		t.Fatal("? should toggle help when not typing")
+	}
+}
+
+func TestHarnessIsolatesNowPlayingAndHooks(t *testing.T) {
+	h := newHarness(t, 80, 24)
+	dir := os.Getenv("XDG_RUNTIME_DIR")
+	if !strings.HasPrefix(dir, os.TempDir()) {
+		t.Fatalf("XDG_RUNTIME_DIR = %q, want a temp dir", dir)
+	}
+	if utils.GetConfig().Hooks.OnTrackChange != nil {
+		t.Fatal("the user's hook is configured in tests")
+	}
+	_ = h
 }

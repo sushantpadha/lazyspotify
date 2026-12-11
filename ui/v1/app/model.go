@@ -181,6 +181,7 @@ func (m *Model) setSize(width, height int) {
 
 func (m *Model) shutdown() {
 	m.visualizer.Stop()
+	m.hooks.Close()
 	m.session.Save(m.player.Shuffled())
 	if m.player == nil {
 		return

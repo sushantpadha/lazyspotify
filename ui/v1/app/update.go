@@ -52,7 +52,7 @@ func (m *Model) handleShellInput(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch {
-		case key.Matches(msg, m.keys.ToggleHelp):
+		case key.Matches(msg, m.keys.ToggleHelp) && !m.mediaCenter.TypingActive():
 			if m.authModel != nil && m.authModel.State() < uiauth.Authenticated && m.authModel.EnteringCallback() {
 				return nil, false
 			}
@@ -151,6 +151,10 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		return m.mediaCenter.SetContent(msg.entities, msg.kind, msg.pagination, msg.request), true
 	case mediaLoadErrMsg:
 		logger.Log.Error().Err(msg.err).Msg("failed to get user library")
+		if msg.request.Accumulate { // the filter's fetch-all: keep what arrived
+			m.mediaCenter.FilterLoadFailed(msg.request)
+			return m.mediaCenter.SetStatus(msg.request.PanelKind, "Failed to load all pages"), true
+		}
 		m.mediaCenter.StartLoading(msg.request.PanelKind)
 		return m.mediaCenter.SetStatus(msg.request.PanelKind, "Failed to load library"), true
 	case playTrackErrMsg:
