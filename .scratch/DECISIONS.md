@@ -69,3 +69,13 @@ Anything you disagree with is cheap to change unless marked "hard to reverse".
   aren't fully listed). Stale index/uri gives 409 and the app refetches. No websocket `queue`
   event; the app refetches after each action. The daemon agent also fixed `api-codegen.yml` so
   regenerating the API code works again (it was broken before this work).
+- Lane D review: 9 findings + 3 queued, all fixed (t/d07-fixes). Notable: filter page fetches could
+  land in the wrong list / duplicate rows; `f` on search results burned Web API search quota; app
+  tests wrote the real now-playing.json; hook processes outlived the app.
+- Lane C review: 11 findings. Fixing: daemon skip_to race could desync player and queue (HIGH);
+  a failed output switch was reported as success and saved (client retried the 5xx); retried
+  `add_tracks` could add a track up to 4 times; `a` said "Queued" with nothing playing;
+  playlist ✓ marks could silently go missing (now asks before adding when unknown); daemon 204
+  "no session" counted as success. Decision: lane C POSTs no longer retry on 5xx; the older
+  transport calls (play/next/seek) keep their retry behaviour.
+- Not fixed (accepted): daemon queue listing capped at 32 upcoming entries.
