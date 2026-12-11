@@ -1,0 +1,8 @@
+✓ Client ID: auth.client_id is set
+✓ Token store: keyring store holds a saved login
+✓ Daemon binary: daemon found at /usr/bin//usr/bin/daemon
+✗ Daemon port: 127.0.0.1:4040 is in use by another program: users:(("nginx",pid=1))
+    fix: stop that program or change librespot.port in config.yml
+✓ Audio backend: pulseaudio backend, /run/user/1000/pulse/native present (couldn't verify playback)
+✓ cava: /usr/bin/cava
+✓ Secret Service: org.freedesktop.secrets is on D-Bus
