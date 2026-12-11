@@ -1,6 +1,6 @@
 # E02: lazyspotify doctor
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/e02-doctor
 Blocked by: None (can start immediately)
 

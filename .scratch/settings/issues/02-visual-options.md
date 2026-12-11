@@ -1,6 +1,6 @@
 # F02: Minimal cassette, panel width, themed chrome, Q overlay markers
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/f02-visual-options
 Blocked by: settings/01
 

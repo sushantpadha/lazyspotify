@@ -1,6 +1,6 @@
 # E03: Startup connecting status and daemon crash screen
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/e03-startup-crash
 Blocked by: None (can start immediately)
 

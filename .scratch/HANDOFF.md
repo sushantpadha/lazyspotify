@@ -26,16 +26,26 @@ Per-lane flow: `.scratch/ROADMAP.md` ("Per-lane flow"). Ticket worktree recipe a
   `sushantpadha/go-librespot` (remote `fork`). `make daemon` builds it locally. See "User decisions pending".
 - Specs/tickets of finished lanes stay in `.scratch/<lane>/` for reference; all tickets `resolved`.
 
-## Pending work
+## Pending work (paused 2026-12-12 by the user)
 
-Grill done for F, G, E (session 5, see DECISIONS). Next:
+Build status (subagents run on **sonnet**, see memory):
+- Done + merged: settings/01, settings/02 → `lane/settings`; shipping/01, 02, 03 → `lane/shipping`
+  (lane/shipping also contains F01: land lane/settings first); playlists/01 → daemon
+  `lazyspotify-queue` `e11f7d9`, pushed to `fork`.
+- **settings/03 interrupted**: worktree `.claude/worktrees/f03-full-screen`, branch `t/f03-full-screen`,
+  tip is a `wip(f03)` commit of partial work (3 files). Resume: new sonnet agent on that worktree
+  with the same ticket, told to continue from the WIP (squash it in its final commit).
+- Lane worktrees `.claude/worktrees/lane-settings` / `lane-shipping` are checked out for merging.
 
-Tickets written (9). Build waves (each ticket = one subagent session at medium):
-1. Wave 1, parallel: settings/01, shipping/02, shipping/03, playlists/01 (daemon; live create check first).
-2. Wave 2: settings/02, shipping/01.
-3. Wave 3: settings/03.
-4. Wave 4: playlists/02.
-5. Wave 5: shipping/04 (fork release).
+Next:
+1. Finish settings/03, merge into lane/settings.
+2. **Live playlist check (needs the user):** user runs the app (`make run`), then via the daemon on
+   :4040 create `lazyspotify-test`, rename it, remove it. Must pass before playlists/02.
+3. playlists/02 (blocked by settings/03 + live check), worktree off lane/playlists with lane/settings
+   and lane/shipping merged in (needs full screen + `cache.Invalidate`).
+4. Lane reviews (`/code-review` medium) for settings, shipping, playlists; known review items in
+   DECISIONS "Session 5 build notes" (crash view clips < 26 rows; open filter keeps old theme).
+5. shipping/04 fork release last.
 
 ## User decisions pending
 

@@ -1,6 +1,6 @@
 # F01: Settings menu with live apply and config write-back
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/f01-settings-menu
 Blocked by: None (can start immediately)
 

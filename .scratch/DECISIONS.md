@@ -136,3 +136,16 @@ E: cache on by default, TTL 6 h, snapshot_id refetch, `cache clear` + menu row. 
 checks as listed. Startup "Connecting… Ns" + doctor hint at 20 s. Crash screen: last 20 stderr
 lines, doctor hint, `r` restart. Releases: `v*` tag → `.deb` + GitHub Release on the fork,
 `+fork.N`, no apt repo.
+
+## Session 5 build notes
+
+- E02 doctor: daemon has no `--version`; the daemon check only verifies the binary resolves and is
+  executable. Audio check is a path probe (`/dev/snd`, pulse socket), warns when unsure.
+- E03: the `r` restart re-creates the readiness poll; readiness msgs carry a generation so a
+  cancelled old poll can't trigger the fatal quit. Crash view clips under ~26 rows (review item).
+- F01: legacy "lyrics off" wins over an explicit `lyrics.enabled: true` (old generated configs
+  always set it). `v` flips the setting even without cava.
+- F02: side panel was a fixed 30 cols, so medium = 30; F03 sets narrow 22, wide = max(37, 50 %).
+- E01: harness defaults `cache.enabled=false`; cache tests opt in. One `/me` call per launch remains
+  (user-id scoping). lane/shipping contains F01 (merged in for the Clear cache row): land
+  lane/settings first. `Invalidate(Playlists)` wiring is G02's job.

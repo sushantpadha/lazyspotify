@@ -1,6 +1,6 @@
 # E01: Disk cache for Web API library pages
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/e01-library-cache
 Blocked by: settings/01 (for the Clear cache row)
 
