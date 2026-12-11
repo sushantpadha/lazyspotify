@@ -35,6 +35,7 @@ type file struct {
 type Saver struct {
 	now     func() time.Time
 	resume  *Snapshot // loaded at start, handed out once
+	loading *Snapshot // resume sent to the daemon, waiting for its track to load
 	cur     Snapshot
 	played  bool // something actually played this run
 	playing bool
@@ -61,6 +62,22 @@ func (s *Saver) TakeResume() (Snapshot, bool) {
 		return Snapshot{}, false
 	}
 	return *r, true
+}
+
+// Loading records that snap's track was asked to load, so Loaded can hand it
+// back once the daemon has loaded it: the daemon drops seeks sent before that.
+func (s *Saver) Loading(snap Snapshot) { s.loading = &snap }
+
+// Loaded returns the loading snapshot when ev is the first metadata event after
+// Loading and is for its track. Metadata for another track drops it: the user
+// started something else.
+func (s *Saver) Loaded(ev models.PlayerEvent) (Snapshot, bool) {
+	if s.loading == nil || ev.Type != models.EventTypeMetadata || ev.Metadata == nil {
+		return Snapshot{}, false
+	}
+	snap := *s.loading
+	s.loading = nil
+	return snap, ev.Metadata.URI == snap.URI
 }
 
 // OnEvent feeds a player event.

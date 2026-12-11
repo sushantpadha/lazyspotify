@@ -8,6 +8,7 @@ import (
 
 	"github.com/dubeyKartikay/lazyspotify/core/session"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
+	"github.com/dubeyKartikay/lazyspotify/internal/testkit/fakedaemon"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 )
 
@@ -51,10 +52,10 @@ func playAndQuit(t *testing.T, dir string) {
 	}
 }
 
-// playerRequests renders the startup /player/* requests as "path body".
-func playerRequests(h *harness) []string {
+// playerRequests renders /player/* requests as "path body".
+func playerRequests(reqs []fakedaemon.Request) []string {
 	var out []string
-	for _, r := range h.startup {
+	for _, r := range reqs {
 		if strings.HasPrefix(r.Path, "/player/") {
 			out = append(out, r.Path+" "+string(r.Raw))
 		}
@@ -62,32 +63,56 @@ func playerRequests(h *harness) []string {
 	return out
 }
 
+func assertRequests(t *testing.T, what string, got, want []string) {
+	t.Helper()
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("%s =\n%s\nwant\n%s", what, strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
 func TestResumeLoadsLastTrackPaused(t *testing.T) {
 	dir := t.TempDir()
 	playAndQuit(t, dir)
 
+	// The real daemon answers /player/play before the track is loaded and drops
+	// a seek that arrives before then: only the play goes out at startup.
 	h := newHarnessIn(t, dir, 120, 40)
-	want := []string{
+	assertRequests(t, "startup requests", playerRequests(h.startup), []string{
 		`/player/play {"uri":"spotify:playlist:pl1","skip_to_uri":"spotify:track:one","paused":true}`,
+	})
+
+	// The daemon reports the loaded track paused at 0: then seek and shuffle follow.
+	h.Emit(trackMeta("spotify:track:one", "First Song", resumePlaylist))
+	assertRequests(t, "requests after load", playerRequests(h.daemon.Requests()), []string{
 		`/player/seek {"position":20000,"relative":false}`,
 		`/player/shuffle_context {"shuffle_context":true}`,
-	}
-	if got := playerRequests(h); fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Fatalf("resume requests =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
+	})
 	if !h.m.player.Shuffled() {
 		t.Fatal("shuffle state not restored")
 	}
-
-	// The daemon reports the loaded track paused: it shows, but is not a play yet.
-	clk := useFakeClock(t, h)
-	meta := trackMeta("spotify:track:one", "First Song", resumePlaylist)
-	meta.Metadata.Position = 20000
-	h.Emit(meta)
+	h.Emit(models.PlayerEvent{Type: models.EventTypeSeek, Seek: &models.SeekEventData{
+		URI: "spotify:track:one", Position: 20000, Duration: 200000,
+	}})
 	h.Emit(models.PlayerEvent{Type: models.EventTypePaused})
 	if v := h.View(); !strings.Contains(v, "First Song") {
 		t.Fatalf("resumed track not shown:\n%s", v)
 	}
+	if got := h.m.songInfo.Position; got != 20000 {
+		t.Fatalf("position after the daemon's seek event = %d, want 20000", got)
+	}
+
+	// A later metadata event for the same track sends nothing more.
+	h.daemon.Reset()
+	h.Emit(trackMeta("spotify:track:one", "First Song", resumePlaylist))
+	if got := playerRequests(h.daemon.Requests()); len(got) != 0 {
+		t.Fatalf("second load re-sent %v", got)
+	}
+
+	// Loaded paused is not a play yet. Fresh tracker and session on a fake
+	// clock, fed the loaded track again.
+	clk := useFakeClock(t, h)
+	h.Emit(trackMeta("spotify:track:one", "First Song", resumePlaylist))
+	h.Emit(models.PlayerEvent{Type: models.EventTypePaused})
 	h.listen(clk, time.Minute)
 	if n := len(h.m.history.Tracks()); n != 0 {
 		t.Fatalf("paused resumed track counted as %d play(s)", n)
@@ -99,6 +124,20 @@ func TestResumeLoadsLastTrackPaused(t *testing.T) {
 	}
 }
 
+// The user starting something else before the resumed track loads must not get
+// it seeked to the old position.
+func TestResumeSeekDroppedWhenOtherTrackLoads(t *testing.T) {
+	dir := t.TempDir()
+	playAndQuit(t, dir)
+
+	h := newHarnessIn(t, dir, 120, 40)
+	h.Emit(trackMeta("spotify:track:other", "Other Song", ""))
+	h.Emit(trackMeta("spotify:track:one", "First Song", resumePlaylist))
+	if got := playerRequests(h.daemon.Requests()); len(got) != 0 {
+		t.Fatalf("resume still sent %v after another track loaded", got)
+	}
+}
+
 func TestResumeDisabledSendsNothing(t *testing.T) {
 	dir := t.TempDir()
 	playAndQuit(t, dir)
@@ -107,7 +146,7 @@ func TestResumeDisabledSendsNothing(t *testing.T) {
 	t.Cleanup(utils.SetConfig(cfg))
 
 	h := newHarnessIn(t, dir, 120, 40)
-	if got := playerRequests(h); len(got) != 0 {
+	if got := playerRequests(h.startup); len(got) != 0 {
 		t.Fatalf("resume=false still sent %v", got)
 	}
 }
@@ -117,7 +156,7 @@ func TestResumeStopsSilentlyWhenPlayFails(t *testing.T) {
 	playAndQuit(t, dir)
 
 	h := newHarnessWith(t, dir, 120, 40, func(h *harness) { h.daemon.SetStatus("/player/play", 500) })
-	got := playerRequests(h)
+	got := playerRequests(h.startup)
 	if len(got) == 0 {
 		t.Fatal("no resume play sent")
 	}
@@ -140,7 +179,7 @@ func TestResumeSkippedWhenTrackAlreadyKnown(t *testing.T) {
 	h := newHarnessWith(t, dir, 120, 40, func(h *harness) {
 		h.Send(playerEventMsg{event: trackMeta("spotify:track:phone", "Phone Song", "")})
 	})
-	if got := playerRequests(h); len(got) != 0 {
+	if got := playerRequests(h.startup); len(got) != 0 {
 		t.Fatalf("resume overrode the transferred track: %v", got)
 	}
 	if v := h.View(); !strings.Contains(v, "Phone Song") {
