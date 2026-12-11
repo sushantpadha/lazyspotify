@@ -30,10 +30,12 @@ Per-lane flow: `.scratch/ROADMAP.md` ("Per-lane flow"). Ticket worktree recipe a
 
 Grill done for F, G, E (session 5, see DECISIONS). Next:
 
-1. `/to-tickets` per spec: `.scratch/settings/`, `.scratch/shipping/`, `.scratch/playlists/`.
-2. Build F, E1, E2 in parallel (ticket worktrees per CLAUDE.md). Then G (daemon endpoints first;
-   verify the playlist service accepts create from a librespot session before app work).
-3. E3 last: tag the daemon fork, bump the manifest pin, fork release workflow.
+Tickets written (9). Build waves (each ticket = one subagent session at medium):
+1. Wave 1, parallel: settings/01, shipping/02, shipping/03, playlists/01 (daemon; live create check first).
+2. Wave 2: settings/02, shipping/01.
+3. Wave 3: settings/03.
+4. Wave 4: playlists/02.
+5. Wave 5: shipping/04 (fork release).
 
 ## User decisions pending
 
@@ -59,5 +61,4 @@ Architecture explainer for the user: https://claude.ai/artifact/8N8hjJMZWVuuE1bX
 ## Opening prompt for the next session
 
 > Read `.scratch/HANDOFF.md`, `CLAUDE.md`, `.scratch/ROADMAP.md` and `.scratch/DECISIONS.md`.
-> Continue as orchestrator: write tickets for the F, E and G specs, then build F, E1, E2 in
-> parallel, then G, then E3.
+> Continue as orchestrator: build the ticket waves listed under "Pending work".

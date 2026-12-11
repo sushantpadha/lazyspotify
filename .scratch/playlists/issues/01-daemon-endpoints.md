@@ -1,0 +1,18 @@
+# G01: Daemon playlist create / rename / move / remove endpoints
+
+Status: ready-for-agent
+Branch: t/g01-daemon-endpoints (in ../go-librespot, off lazyspotify-queue)
+Blocked by: None (can start immediately)
+
+## What to build
+
+Spec `.scratch/playlists/spec.md`, Implementation Decisions "Daemon first". **First** verify against the live daemon (port 4040) that the internal playlist service accepts creating a playlist from a librespot session; if not, stop and report (the Web API fallback needs a user decision). Then add to `api-spec.yml`, regenerate, implement with the existing playlist4 change machinery: `POST /library/playlists/create {name} → {uri}` (private, top of rootlist), `/rename {playlist_uri, name}`, `/move_track {playlist_uri, uri, from, to}` (409 on mismatch), `/remove {playlist_uri}` (rootlist remove = delete for owner, unfollow otherwise). Merge into `lazyspotify-queue`, push to remote `fork` only.
+
+## Acceptance criteria
+
+- [ ] Live check of create done and noted in the ticket's Comments.
+- [ ] `test_unit` tests per endpoint: right delta, one retry on revision conflict, 409 on uri/position mismatch, create inserts at rootlist top.
+- [ ] `go test -tags "test_unit test_integration" ./...` passes in the daemon; `make daemon` in the app builds it.
+- [ ] Pushed to `fork` (never `origin`).
+- [ ] Tests at the A0 harness / package seam named in the spec's Testing Decisions.
+- [ ] `make build`, `go vet ./...`, `go test -race ./...` pass.
