@@ -50,6 +50,13 @@ Done in session 3:
    `.scratch/ux/issues/06-themes.md` Comments for colour keys and judgment calls.
 5. `make build`, `go vet ./...`, `go test -race ./...` green on `main` after each merge.
 
+## Session 4 (local) progress
+
+Steps 1, 2 and 4 below are done: cloud branch fast-forwarded into local `main`; daemon review fixes
+were already committed on `lazyspotify-queue` (0153feb, 91fa30b, e3c7055) and `make daemon` rebuilt;
+D06 reviewed (9 findings, 6 fixed in t/d08-theme-fixes + 279f74b YAML quote hint). Tests green.
+Now at step 5 (playtest with the user). Step 3 (pin bump) waits on the user pushing the daemon.
+
 ## Next steps (local session, in order)
 
 1. **Get the cloud work**: `git fetch origin && git checkout main && git merge --ff-only origin/cloud/finish-lanes-c-d`.
