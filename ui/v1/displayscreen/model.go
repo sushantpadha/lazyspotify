@@ -4,6 +4,8 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
+const idleDisplay = "Lazyspotify: The cutest terminal music player"
+
 type Model struct {
 	width        int
 	height       int
@@ -22,7 +24,7 @@ type styles struct {
 
 func NewModel() Model {
 	return Model{
-		display: "Lazyspotify: The cutest terminal music player",
+		display: idleDisplay,
 		styles: styles{
 			panel: lipgloss.NewStyle().
 				BorderStyle(lipgloss.RoundedBorder()).

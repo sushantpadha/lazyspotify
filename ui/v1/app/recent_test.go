@@ -27,6 +27,7 @@ func useFakeClock(t *testing.T, h *harness) *fakeClock {
 		t.Fatal(err)
 	}
 	h.m.history = tr
+	h.m.now = c.now
 	if h.m.session, err = session.New(c.now); err != nil {
 		t.Fatal(err)
 	}

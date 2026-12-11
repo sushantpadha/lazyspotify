@@ -50,6 +50,9 @@ func (m *Model) View() tea.View {
 	if layer := m.lyricsLayer(mediaCenterView, helpRows+stripRows); layer != nil {
 		layers = append(layers, layer)
 	}
+	if layer := m.overlayLayer(); layer != nil {
+		layers = append(layers, layer)
+	}
 	return tea.NewView(lipgloss.NewCompositor(layers...).Render())
 }
 

@@ -86,6 +86,12 @@ func (l *LibrespotApiClient) GetHealthContext(ctx context.Context) (*models.Heal
 }
 
 func (l *LibrespotApiClient) doRequest(ctx context.Context, method string, path string, body []byte) (*http.Response, error) {
+	return l.doRequestRetry(ctx, method, path, body, true)
+}
+
+// doRequestRetry is doRequest; retry5xx false retries only transport errors,
+// for POSTs that are not safe to repeat once the daemon answered.
+func (l *LibrespotApiClient) doRequestRetry(ctx context.Context, method string, path string, body []byte, retry5xx bool) (*http.Response, error) {
 	url := l.server.GetServerUrl() + path
 	var requestBody io.Reader
 	if body != nil {
@@ -103,11 +109,15 @@ func (l *LibrespotApiClient) doRequest(ctx context.Context, method string, path 
 	logger.Log.Debug().Msgf("requesting %+v", req)
 
 	cfg := utils.GetConfig().Librespot
-	return DoWithRetry(l.client, req, cfg.MaxRetries, time.Duration(cfg.RetryDelay)*time.Millisecond)
+	return doWithRetry(l.client, req, cfg.MaxRetries, time.Duration(cfg.RetryDelay)*time.Millisecond, retry5xx)
 }
 
 func (l *LibrespotApiClient) doPostStatus(ctx context.Context, path string, body []byte) int {
-	resp, err := l.doRequest(ctx, http.MethodPost, path, body)
+	return l.doPost(ctx, path, body, true)
+}
+
+func (l *LibrespotApiClient) doPost(ctx context.Context, path string, body []byte, retry5xx bool) int {
+	resp, err := l.doRequestRetry(ctx, http.MethodPost, path, body, retry5xx)
 	if err != nil {
 		logger.Log.Error().Err(err).Str("path", path).Msg("request failed")
 		return http.StatusInternalServerError
@@ -231,6 +241,11 @@ func (l *LibrespotApiClient) ResolvePlaylistTracks(ctx context.Context, uri stri
 }
 
 func DoWithRetry(client *http.Client, req *http.Request, maxRetries int, retryDelay time.Duration) (*http.Response, error) {
+	return doWithRetry(client, req, maxRetries, retryDelay, true)
+}
+
+// doWithRetry retries transport errors, and 5xx answers when retry5xx is set.
+func doWithRetry(client *http.Client, req *http.Request, maxRetries int, retryDelay time.Duration, retry5xx bool) (*http.Response, error) {
 	var resp *http.Response
 	var err error
 
@@ -242,7 +257,7 @@ func DoWithRetry(client *http.Client, req *http.Request, maxRetries int, retryDe
 
 		resp, err = client.Do(req)
 
-		if err == nil && resp.StatusCode < 500 {
+		if err == nil && (resp.StatusCode < 500 || !retry5xx) {
 			return resp, nil
 		} else {
 			logger.Log.Error().Err(err).Msg("request error")

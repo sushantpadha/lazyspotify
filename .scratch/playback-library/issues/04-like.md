@@ -1,6 +1,6 @@
 # 04 Like `L` + ♥
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/c04-like
 Blocked by: 02
 

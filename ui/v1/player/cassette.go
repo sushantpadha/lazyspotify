@@ -22,6 +22,7 @@ type cassetteStatus struct {
 	Volume     int
 	VolumeMax  int
 	Shuffled   bool
+	Repeat     int
 }
 
 func newCassette() cassette {
@@ -133,6 +134,12 @@ func cassetteStatusIndicator(status cassetteStatus) string {
 		shuffleIndicator := ""
 		if status.Shuffled {
 			shuffleIndicator = lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render(">< ")
+		}
+		switch status.Repeat {
+		case 1:
+			shuffleIndicator += lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render("⟳ ")
+		case 2:
+			shuffleIndicator += lipgloss.NewStyle().Foreground(lipgloss.BrightYellow).Bold(true).Render("⟳1 ")
 		}
 		text := lipgloss.JoinHorizontal(lipgloss.Left, formatDuration(status.CurrentMs), "/", formatDuration(status.DurationMs))
 		return shuffleIndicator + lipgloss.NewStyle().Foreground(lipgloss.BrightGreen).Bold(true).Render(text)

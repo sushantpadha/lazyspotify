@@ -739,3 +739,31 @@ func TestLoadConfigLyrics(t *testing.T) {
 		t.Fatalf("lyrics overrides = %+v", cfg.Lyrics)
 	}
 }
+
+func TestLoadConfigReadsDaemonAudioBackend(t *testing.T) {
+	homeDir := t.TempDir()
+	t.Setenv("HOME", homeDir)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(homeDir, ".config"))
+	configDir := getConfigDir()
+	if err := EnsureExists(configDir); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Librespot.Daemon.AudioBackend != "" {
+		t.Fatalf("default audio_backend = %q, want auto (empty)", cfg.Librespot.Daemon.AudioBackend)
+	}
+
+	yaml := "auth:\n  client_id: existing-client-id\nlibrespot:\n  daemon:\n    audio_backend: pulseaudio\n"
+	if err := os.WriteFile(filepath.Join(configDir, appConfigFileName), []byte(yaml), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err = LoadConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Librespot.Daemon.AudioBackend != "pulseaudio" {
+		t.Fatalf("audio_backend = %q, want pulseaudio", cfg.Librespot.Daemon.AudioBackend)
+	}
+}

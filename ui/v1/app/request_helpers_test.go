@@ -166,6 +166,7 @@ func TestApplyPlayerEventUpdatesPlaybackState(t *testing.T) {
 	model.applyPlayerEvent(models.PlayerEvent{
 		Type: models.EventTypeMetadata,
 		Metadata: &models.MetadataEventData{
+			URI:         "spotify:track:t1",
 			Name:        "Track",
 			ArtistNames: []string{"Artist One", "Artist Two"},
 			AlbumName:   "Album",
@@ -174,6 +175,7 @@ func TestApplyPlayerEventUpdatesPlaybackState(t *testing.T) {
 		},
 	})
 	wantSong := common.SongInfo{
+		URI:      "spotify:track:t1",
 		Title:    "Track",
 		Artist:   "Artist One, Artist Two",
 		Album:    "Album",

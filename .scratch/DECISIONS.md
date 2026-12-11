@@ -12,7 +12,9 @@ Anything you disagree with is cheap to change unless marked "hard to reverse".
    `packaging/release-manifest.yaml` still pins `d54890c`, so a packaged build would lack the
    queue endpoints. Pushing the daemon branch and bumping the pin is left to you.
 3. **Lyrics pane placement (D4)**: `y` shows lyrics below the player controls (the empty area
-   under the transport buttons), only when the media panel is closed. Synced lyrics keep the
+   under the transport buttons, above the visualizer). `y` works only with the media panel
+   closed, but the pane stays visible when the panel opens. Hidden when fewer than 3 rows are
+   free (so at 80x24 only in zen mode). Synced lyrics keep the
    current line centred and highlighted. Backlog said "in the info viewport", but that only
    exists while browsing; lyrics belong with the player.
 4. **Lyrics call an external service (lrclib.net)** with track/artist/album/duration. On by
@@ -51,3 +53,29 @@ Anything you disagree with is cheap to change unless marked "hard to reverse".
 ## Issues found / open (filled in as work progresses)
 
 (see bottom of this file)
+
+### Issues log
+
+- D03 filter: page fetch failing while "Loading all…" leaves the text stuck until esc; next/prev
+  page while a filter is active changes the pager but not the rows. Queued for the lane D fix round.
+- Pre-existing: `?` toggles help while typing in the search/filter input (handled at shell level).
+  Queued for the lane D fix round. Side benefit landed with D03: typing `z`/`P` in search no
+  longer toggles zen mode / the panel.
+- D04 lyrics: cache keyed by track URI only, so switching `lyrics.provider` keeps old results.
+  Accepted (one provider today). Lyrics queries use the first artist only (better LRCLIB matches).
+- D02: the list rows were already grapheme-safe (bubbles delegate); D02 mostly adds one shared
+  `core/textutil` API and an 80-column overflow regression test.
+- C01 daemon: upcoming-track window is capped at 32 entries by the daemon (very long user queues
+  aren't fully listed). Stale index/uri gives 409 and the app refetches. No websocket `queue`
+  event; the app refetches after each action. The daemon agent also fixed `api-codegen.yml` so
+  regenerating the API code works again (it was broken before this work).
+- Lane D review: 9 findings + 3 queued, all fixed (t/d07-fixes). Notable: filter page fetches could
+  land in the wrong list / duplicate rows; `f` on search results burned Web API search quota; app
+  tests wrote the real now-playing.json; hook processes outlived the app.
+- Lane C review: 11 findings. Fixing: daemon skip_to race could desync player and queue (HIGH);
+  a failed output switch was reported as success and saved (client retried the 5xx); retried
+  `add_tracks` could add a track up to 4 times; `a` said "Queued" with nothing playing;
+  playlist ✓ marks could silently go missing (now asks before adding when unknown); daemon 204
+  "no session" counted as success. Decision: lane C POSTs no longer retry on 5xx; the older
+  transport calls (play/next/seek) keep their retry behaviour.
+- Not fixed (accepted): daemon queue listing capped at 32 upcoming entries.

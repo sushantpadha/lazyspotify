@@ -23,6 +23,7 @@ type Status struct {
 	Volume      int
 	MaxVolume   int
 	Shuffled    bool
+	Repeat      int // 0 off, 1 context, 2 track
 }
 
 type Model struct {

@@ -17,7 +17,11 @@ func (m *Model) SetDisplayFromSong(song common.SongInfo) {
 		return
 	}
 	separator := " • "
-	m.display = m.styles.primary.Render(song.Title) +
+	title := m.styles.primary.Render(song.Title)
+	if song.Liked {
+		title += m.styles.primary.Render(" ♥")
+	}
+	m.display = title +
 		m.styles.accent.Render(separator) +
 		m.styles.muted.Render(song.Artist) +
 		m.styles.accent.Render(separator) +
@@ -60,4 +64,9 @@ func (m *Model) scrollSpan(text string) int {
 		return 0
 	}
 	return textutil.Width(text + scrollGap)
+}
+
+// ResetDisplay shows the idle banner again.
+func (m *Model) ResetDisplay() {
+	m.SetDisplay(idleDisplay)
 }

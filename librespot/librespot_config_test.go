@@ -1,7 +1,9 @@
 package librespot
 
 import (
+	"errors"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,20 +11,68 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-func TestAudioBackendForOS(t *testing.T) {
+func TestAudioBackendFor(t *testing.T) {
+	pactlOK := func(name string, args ...string) error { return nil }
+	pactlFails := func(name string, args ...string) error { return errors.New("pactl: not found") }
 	tests := []struct {
-		goos string
-		want string
+		name       string
+		goos       string
+		configured string
+		run        commandRunner
+		want       string
 	}{
-		{goos: "darwin", want: "audio-toolbox"},
-		{goos: "linux", want: "alsa"},
-		{goos: "freebsd", want: "alsa"},
+		{"auto, pactl works", "linux", "", pactlOK, "pulseaudio"},
+		{"auto, pactl fails", "linux", "", pactlFails, "alsa"},
+		{"auto on another unix", "freebsd", "", pactlFails, "alsa"},
+		{"config alsa beats working pactl", "linux", "alsa", pactlOK, "alsa"},
+		{"config pulseaudio beats failing pactl", "linux", "pulseaudio", pactlFails, "pulseaudio"},
+		{"config is case and space insensitive", "linux", " PulseAudio ", pactlFails, "pulseaudio"},
+		{"unknown config falls back to auto", "linux", "jack", pactlOK, "pulseaudio"},
+		{"darwin keeps audio-toolbox", "darwin", "", pactlOK, "audio-toolbox"},
+		{"darwin ignores config", "darwin", "alsa", pactlOK, "audio-toolbox"},
 	}
 
 	for _, tt := range tests {
-		if got := audioBackendForOS(tt.goos); got != tt.want {
-			t.Fatalf("audioBackendForOS(%q) = %q, want %q", tt.goos, got, tt.want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			if got := audioBackendFor(tt.goos, tt.configured, tt.run); got != tt.want {
+				t.Fatalf("audioBackendFor(%q, %q) = %q, want %q", tt.goos, tt.configured, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestAudioBackendAutoRunsPactlInfo(t *testing.T) {
+	var gotName string
+	var gotArgs []string
+	audioBackendFor("linux", "", func(name string, args ...string) error {
+		gotName, gotArgs = name, args
+		return nil
+	})
+	if gotName != "pactl" || !slices.Equal(gotArgs, []string{"info"}) {
+		t.Fatalf("ran %s %v, want pactl info", gotName, gotArgs)
+	}
+}
+
+func TestAudioBackendConfigSkipsPactl(t *testing.T) {
+	audioBackendFor("linux", "alsa", func(string, ...string) error {
+		t.Fatal("pactl ran although the backend is configured")
+		return nil
+	})
+}
+
+func TestMakeLibrespotConfigUsesConfiguredAudioBackend(t *testing.T) {
+	t.Cleanup(setCommandRunner(func(string, ...string) error { return errors.New("no pactl") }))
+	cfg := utils.AppConfig{}
+	cfg.Librespot.Daemon.AudioBackend = "pulseaudio"
+
+	got := makeLibrespotConfig(cfg)
+
+	want := "pulseaudio"
+	if runtime.GOOS == "darwin" {
+		want = "audio-toolbox"
+	}
+	if got.AudioBackend != want {
+		t.Fatalf("makeLibrespotConfig(...).AudioBackend = %q, want %q", got.AudioBackend, want)
 	}
 }
 

@@ -122,6 +122,8 @@ type AppConfig struct {
 			Cmd             []string `mapstructure:"cmd"`
 			LogLevel        string   `mapstructure:"log_level"`
 			ZeroconfEnabled bool     `mapstructure:"zeroconf_enabled"`
+			// AudioBackend: "" (auto: pulseaudio if `pactl info` works, else alsa), "alsa" or "pulseaudio".
+			AudioBackend string `mapstructure:"audio_backend"`
 		} `mapstructure:"daemon"`
 	} `mapstructure:"librespot"`
 	History struct {
@@ -361,6 +363,7 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("librespot.volume-step", defaults.Librespot.VolumeStep)
 	v.SetDefault("librespot.daemon.log_level", defaults.Librespot.Daemon.LogLevel)
 	v.SetDefault("librespot.daemon.zeroconf_enabled", defaults.Librespot.Daemon.ZeroconfEnabled)
+	v.SetDefault("librespot.daemon.audio_backend", defaults.Librespot.Daemon.AudioBackend)
 	v.SetDefault("history.enabled", defaults.History.Enabled)
 	v.SetDefault("history.max_entries", defaults.History.MaxEntries)
 	v.SetDefault("session.resume", defaults.Session.Resume)
