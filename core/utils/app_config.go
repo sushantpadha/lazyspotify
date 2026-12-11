@@ -19,7 +19,8 @@ const (
 	defaultAppConfigFileContent = "auth:\n  client_id: your_spotify_app_client_id\n" +
 		"history:\n  enabled: true\n  max_entries: 500\n" +
 		"session:\n  resume: true\n" +
-		"visualizer:\n  enabled: true\n  fps: 20\n"
+		"visualizer:\n  enabled: true\n  fps: 20\n" +
+		"lyrics:\n  enabled: true\n  provider: lrclib\n"
 
 	minVisualizerFPS = 1
 	maxVisualizerFPS = 30
@@ -134,6 +135,10 @@ type AppConfig struct {
 		Enabled bool `mapstructure:"enabled"`
 		FPS     int  `mapstructure:"fps"`
 	} `mapstructure:"visualizer"`
+	Lyrics struct {
+		Enabled  bool   `mapstructure:"enabled"`
+		Provider string `mapstructure:"provider"`
+	} `mapstructure:"lyrics"`
 	Hooks struct {
 		OnTrackChange []string `mapstructure:"on_track_change"`
 	} `mapstructure:"hooks"`
@@ -179,6 +184,8 @@ func getDefaultAppConfig() AppConfig {
 	cfg.Session.Resume = true
 	cfg.Visualizer.Enabled = true
 	cfg.Visualizer.FPS = 20
+	cfg.Lyrics.Enabled = true
+	cfg.Lyrics.Provider = "lrclib"
 	return cfg
 }
 
@@ -359,5 +366,7 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("session.resume", defaults.Session.Resume)
 	v.SetDefault("visualizer.enabled", defaults.Visualizer.Enabled)
 	v.SetDefault("visualizer.fps", defaults.Visualizer.FPS)
+	v.SetDefault("lyrics.enabled", defaults.Lyrics.Enabled)
+	v.SetDefault("lyrics.provider", defaults.Lyrics.Provider)
 	v.SetDefault("hooks.on_track_change", defaults.Hooks.OnTrackChange)
 }
