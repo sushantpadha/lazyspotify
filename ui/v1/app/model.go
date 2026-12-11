@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 	"os"
 	"strconv"
 	"strings"
@@ -153,6 +154,7 @@ func NewModel() *Model {
 func newHelpModel() help.Model {
 	h := help.New()
 	h.ShowAll = false
+	theme.Current().StyleHelp(&h)
 	return h
 }
 

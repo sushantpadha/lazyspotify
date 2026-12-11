@@ -833,3 +833,17 @@ func TestLoadConfigIgnoresBadHexOverrides(t *testing.T) {
 		t.Fatalf("warnings = %q, want 3", warns)
 	}
 }
+
+func TestNormalizeThemeConfigWarnings(t *testing.T) {
+	ConfigWarnings()
+	out := normalizeThemeConfig(ThemeConfig{Colors: map[string]string{"bogus": "#112233", "accent": "", "muted": "red", "text": "#ABCDEF"}})
+	warns := strings.Join(ConfigWarnings(), "\n")
+	for _, want := range []string{"unknown theme.colors.bogus", "theme.colors.accent: quote hex colours", `theme.colors.muted "red"`} {
+		if !strings.Contains(warns, want) {
+			t.Errorf("warnings missing %q:\n%s", want, warns)
+		}
+	}
+	if len(out.Colors) != 1 || out.Colors["text"] != "#abcdef" {
+		t.Fatalf("colors = %v", out.Colors)
+	}
+}

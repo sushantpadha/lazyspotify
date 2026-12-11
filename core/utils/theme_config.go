@@ -15,6 +15,13 @@ const (
 	ThemeMono    = "mono"
 )
 
+// ThemeColorKeys lists the keys accepted under theme.colors. ui/v1/theme maps
+// each to a colour slot.
+var ThemeColorKeys = []string{
+	"muted", "text", "bright", "accent", "accent_dim", "title", "tape",
+	"ok", "error", "link", "reel", "label_bg", "visualizer",
+}
+
 var themeNames = []string{ThemeDefault, ThemeGruvbox, ThemeMono}
 
 // ThemeNames lists the built-in theme names. The copy keeps callers from
@@ -44,6 +51,15 @@ func normalizeThemeConfig(tc ThemeConfig) ThemeConfig {
 	}
 	for key, val := range tc.Colors {
 		val = strings.TrimSpace(val)
+		key = strings.ToLower(key)
+		if !slices.Contains(ThemeColorKeys, key) {
+			warnConfig(fmt.Sprintf("ignoring unknown theme.colors.%s (known: %s)", key, strings.Join(ThemeColorKeys, ", ")))
+			continue
+		}
+		if val == "" {
+			warnConfig(fmt.Sprintf("theme.colors.%s: quote hex colours, e.g. \"#8ec07c\" (an unquoted # starts a YAML comment)", key))
+			continue
+		}
 		if !hexColor.MatchString(val) {
 			warnConfig(fmt.Sprintf("ignoring theme.colors.%s %q: want \"#rrggbb\"", key, val))
 			continue
@@ -51,7 +67,7 @@ func normalizeThemeConfig(tc ThemeConfig) ThemeConfig {
 		if out.Colors == nil {
 			out.Colors = map[string]string{}
 		}
-		out.Colors[strings.ToLower(key)] = strings.ToLower(val)
+		out.Colors[key] = strings.ToLower(val)
 	}
 	return out
 }

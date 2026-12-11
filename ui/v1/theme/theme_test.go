@@ -54,3 +54,36 @@ func TestCurrentFollowsConfig(t *testing.T) {
 		t.Fatalf("Current().Name = %q", Current().Name)
 	}
 }
+
+func TestCurrentCachedAndInvalidatedBySetConfig(t *testing.T) {
+	if Current() != Current() || cached == nil {
+		t.Fatal("Current not cached")
+	}
+	first := cached
+	Current()
+	if cached != first {
+		t.Fatal("cache rebuilt without SetConfig")
+	}
+	cfg := utils.GetConfig()
+	cfg.Theme = utils.ThemeConfig{Name: utils.ThemeGruvbox}
+	restore := utils.SetConfig(cfg)
+	if Current().Name != utils.ThemeGruvbox {
+		t.Fatal("SetConfig did not invalidate")
+	}
+	restore()
+	if Current().Name == utils.ThemeGruvbox {
+		t.Fatal("restore did not invalidate")
+	}
+}
+
+func TestThemedFlag(t *testing.T) {
+	if FromConfig(utils.ThemeConfig{Name: utils.ThemeDefault}).Themed {
+		t.Fatal("default must not be themed")
+	}
+	if !FromConfig(utils.ThemeConfig{Name: utils.ThemeMono}).Themed {
+		t.Fatal("mono must be themed")
+	}
+	if !FromConfig(utils.ThemeConfig{Name: utils.ThemeDefault, Colors: map[string]string{"accent": "#112233"}}).Themed {
+		t.Fatal("default with overrides must be themed")
+	}
+}

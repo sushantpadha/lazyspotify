@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/viper"
@@ -75,8 +76,16 @@ func GetConfig() AppConfig {
 func SetConfig(cfg AppConfig) (restore func()) {
 	prev := config
 	config = cfg
-	return func() { config = prev }
+	configGen.Add(1)
+	return func() { config = prev; configGen.Add(1) }
 }
+
+// configGen counts SetConfig swaps so caches built from the config can tell
+// when they are stale.
+var configGen atomic.Uint64
+
+// ConfigGeneration changes every time SetConfig swaps the config.
+func ConfigGeneration() uint64 { return configGen.Load() }
 
 func init() {
 	config, configLoadErr = LoadConfig()
