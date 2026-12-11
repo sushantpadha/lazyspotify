@@ -58,3 +58,16 @@ Architecture explainer for the user: https://claude.ai/artifact/8N8hjJMZWVuuE1bX
 
 > Read `.scratch/HANDOFF.md`, `CLAUDE.md` and `.scratch/ROADMAP.md`. Continue as orchestrator with lane C:
 > re-ask grill round 1 from the handoff.
+
+## Stop point (usage limit, 2026-12-11)
+
+- Lane C: built, reviewed, fixed, **merged into local `main`** (tests green with -race).
+- Lane D (`lane/ux`, worktree `.claude/worktrees/lane-ux`): tickets 01-05 + review fixes done and
+  green, **not yet merged**. `git merge main` into lane/ux conflicts in `core/utils/app_config_test.go`,
+  `ui/v1/app/model.go`, `ui/v1/app/update.go`, `ui/v1/common/keys.go` (both lanes added fields,
+  keys, config). Merge was aborted; redo it, keep both sides, run `make build && go test -race ./...`,
+  then merge lane/ux into main.
+- D06 themes not started (ticket `.scratch/ux/issues/06-themes.md`), runs after lane D lands.
+- Daemon review fixes (skip_to race, output restore, add_to_queue 400) were running on branch
+  `lazyspotify-queue` in `../go-librespot`; check `git log` there, then `make daemon`.
+- Then: update ROADMAP status, lessons into CLAUDE.md, give the user the try-by-hand list.
