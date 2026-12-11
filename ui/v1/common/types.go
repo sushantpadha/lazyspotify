@@ -76,6 +76,7 @@ const (
 )
 
 type SongInfo struct {
+	URI      string // the playing track
 	Title    string
 	Artist   string
 	Album    string

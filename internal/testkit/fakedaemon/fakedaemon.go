@@ -37,6 +37,7 @@ type Server struct {
 	status map[string]int
 	conns  map[*websocket.Conn]struct{}
 	tracks []models.ResolvedTrack
+	lib    libState // see library.go
 }
 
 // New starts a fake daemon; it is closed via t.Cleanup.
@@ -184,7 +185,9 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 		writeJSON(w, models.ResolveTracksResponse{URI: q.Get("uri"), Offset: offset, Limit: limit, Total: len(tracks), Tracks: tracks})
 	default:
-		http.NotFound(w, r)
+		if !s.serveLibrary(w, r, raw) {
+			http.NotFound(w, r)
+		}
 	}
 }
 

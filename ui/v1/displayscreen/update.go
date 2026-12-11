@@ -60,3 +60,8 @@ func (m *Model) scrollSpan(text string) int {
 	}
 	return ansi.StringWidth(text + scrollGap)
 }
+
+// ResetDisplay shows the idle banner again.
+func (m *Model) ResetDisplay() {
+	m.SetDisplay(idleDisplay)
+}

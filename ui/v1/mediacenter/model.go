@@ -30,6 +30,10 @@ func (m *Model) SetDisplay(text string) {
 	m.displayScreen.SetDisplay(text)
 }
 
+func (m *Model) ResetDisplay() {
+	m.displayScreen.ResetDisplay()
+}
+
 func (m *Model) SetDisplayFromSong(song common.SongInfo) {
 	m.displayScreen.SetDisplayFromSong(song)
 }
@@ -89,6 +93,16 @@ func (m *Model) IsOpen() bool {
 
 func (m *Model) InfoOpen() bool {
 	return m.mediaPanel.InfoOpen()
+}
+
+// SearchFocused reports whether the panel's search input has keyboard focus.
+func (m *Model) SearchFocused() bool {
+	return m.mediaPanel.SearchFocused()
+}
+
+// Selection is the focused list's selected row and its kind; see mediapanel.Selection.
+func (m *Model) Selection() (common.Entity, common.ListKind, bool) {
+	return m.mediaPanel.Selection()
 }
 
 func (m *Model) IsZenMode() bool {

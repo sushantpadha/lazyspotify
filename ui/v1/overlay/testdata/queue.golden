@@ -1,0 +1,11 @@
+╭──────────────────────────────────────────────────────────╮
+│ Queue                                                    │
+│                                                          │
+│ Next up                                                  │
+│     Song One — Artist                                    │
+│ >   Song Two — Artist                                    │
+│ Next from Mix                                            │
+│     Ctx Song — Band                                      │
+│                                                          │
+│ enter jump  x remove  esc close                          │
+╰──────────────────────────────────────────────────────────╯

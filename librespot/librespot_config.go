@@ -3,9 +3,11 @@ package librespot
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 	"go.yaml.in/yaml/v3"
@@ -57,7 +59,7 @@ func makeLibrespotConfig(cfg utils.AppConfig) LibrespotConfig {
 	librespotConfig.LogLevel = daemonLogLevel(cfg.Librespot.Daemon.LogLevel)
 	librespotConfig.ZeroconfEnabled = cfg.Librespot.Daemon.ZeroconfEnabled
 	librespotConfig.MprisEnabled = mprisEnabledForOS(runtime.GOOS)
-	librespotConfig.AudioBackend = getAudioBackend()
+	librespotConfig.AudioBackend = audioBackendFor(runtime.GOOS, cfg.Librespot.Daemon.AudioBackend, runCommand)
 	librespotConfig.DeviceName = "lazyspotify"
 	librespotConfig.Credentials.Type = "device_auth"
 	librespotConfig.Server.Enabled = true
@@ -77,19 +79,39 @@ func daemonLogLevel(raw string) string {
 	return normalized
 }
 
-func getAudioBackend() string {
-	return audioBackendForOS(runtime.GOOS)
-}
-
 func mprisEnabledForOS(goos string) bool {
 	return goos != "darwin"
 }
 
-func audioBackendForOS(goos string) string {
-	switch goos {
-	case "darwin":
+// commandRunner runs a command and reports whether it exited 0.
+type commandRunner func(name string, args ...string) error
+
+var runCommand commandRunner = func(name string, args ...string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	return exec.CommandContext(ctx, name, args...).Run()
+}
+
+// setCommandRunner swaps runCommand for tests; call the result to restore it.
+func setCommandRunner(r commandRunner) func() {
+	prev := runCommand
+	runCommand = r
+	return func() { runCommand = prev }
+}
+
+// audioBackendFor picks the daemon's audio backend. darwin is always
+// audio-toolbox. Elsewhere configured ("alsa" or "pulseaudio") wins; empty
+// or unknown means auto: pulseaudio when `pactl info` succeeds, else alsa.
+func audioBackendFor(goos, configured string, run commandRunner) string {
+	if goos == "darwin" {
 		return "audio-toolbox"
-	default:
-		return "alsa"
 	}
+	switch c := strings.ToLower(strings.TrimSpace(configured)); c {
+	case "alsa", "pulseaudio":
+		return c
+	}
+	if run("pactl", "info") == nil {
+		return "pulseaudio"
+	}
+	return "alsa"
 }

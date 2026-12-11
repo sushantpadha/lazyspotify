@@ -29,6 +29,12 @@ type AppKeyMap struct {
 	ZenMode        key.Binding
 	Recent         key.Binding
 	Visualizer     key.Binding
+	AddToQueue     key.Binding
+	OpenQueue      key.Binding
+	Repeat         key.Binding
+	Like           key.Binding
+	AddToPlaylist  key.Binding
+	Output         key.Binding
 	MediaPanelOpen bool
 	InfoOpen       bool
 }
@@ -131,6 +137,30 @@ func NewAppKeyMap() AppKeyMap {
 			key.WithKeys("v"),
 			key.WithHelp("v", "visualizer"),
 		),
+		AddToQueue: key.NewBinding(
+			key.WithKeys("a"),
+			key.WithHelp("a", "add to queue"),
+		),
+		OpenQueue: key.NewBinding(
+			key.WithKeys("Q"),
+			key.WithHelp("Q", "queue"),
+		),
+		Repeat: key.NewBinding(
+			key.WithKeys("r"),
+			key.WithHelp("r", "repeat"),
+		),
+		Like: key.NewBinding(
+			key.WithKeys("L"),
+			key.WithHelp("L", "like"),
+		),
+		AddToPlaylist: key.NewBinding(
+			key.WithKeys("+"),
+			key.WithHelp("+", "add to playlist"),
+		),
+		Output: key.NewBinding(
+			key.WithKeys("o"),
+			key.WithHelp("o", "output device"),
+		),
 	}
 }
 
@@ -158,11 +188,15 @@ func (k AppKeyMap) FullHelp() [][]key.Binding {
 				[]key.Binding{k.NextPage, k.PrevPage, scrollInfo},
 			)
 		}
-		return append(help, []key.Binding{k.CycleLibrary, k.Search, k.MoreInfo, k.Select, k.Back, k.NextPage, k.PrevPage})
+		return append(help,
+			[]key.Binding{k.CycleLibrary, k.Search, k.MoreInfo, k.Select, k.Back, k.NextPage, k.PrevPage},
+			[]key.Binding{k.AddToQueue, k.Like, k.AddToPlaylist, k.OpenQueue},
+		)
 	}
 	return append(help,
 		[]key.Binding{k.PlayPause, k.SeekForward, k.SeekBackward},
 		[]key.Binding{k.VolumeDown, k.VolumeUp, k.NextTrack, k.PrevTrack, k.Shuffle, k.Visualizer},
+		[]key.Binding{k.Repeat, k.Like, k.AddToPlaylist, k.Output, k.OpenQueue},
 	)
 }
 
