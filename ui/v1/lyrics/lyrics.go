@@ -7,20 +7,17 @@ import (
 	"strings"
 	"time"
 
-	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	core "github.com/dubeyKartikay/lazyspotify/core/lyrics"
-	"github.com/dubeyKartikay/lazyspotify/core/state"
 	"github.com/dubeyKartikay/lazyspotify/core/textutil"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 )
 
 const (
-	stateFile    = "lyrics.json"
 	fetchTimeout = 10 * time.Second
 	minRows      = 3 // below this the pane is hidden
 )
@@ -34,10 +31,6 @@ const (
 	failed                // network error; retried on the next metadata event
 )
 
-type saved struct {
-	Off bool `json:"off"`
-}
-
 // LoadedMsg carries a fetch result back to Update.
 type LoadedMsg struct {
 	uri string
@@ -46,8 +39,6 @@ type LoadedMsg struct {
 }
 
 type Model struct {
-	enabled  bool // config allows it
-	on       bool // user toggle
 	provider core.Provider
 	q        core.Query // current track
 	state    status
@@ -56,41 +47,15 @@ type Model struct {
 	rows     int // body rows of the last View, the scroll step
 }
 
-// New reads config and the saved toggle. p is the lyrics source.
-func New(p core.Provider) *Model {
-	if !utils.GetConfig().Lyrics.Enabled {
-		return &Model{}
-	}
-	s, err := state.Load[saved](stateFile)
-	if err != nil {
-		logger.Log.Warn().Err(err).Msg("failed to load lyrics state")
-	}
-	return &Model{enabled: true, on: !s.Off, provider: p}
-}
+// New builds the pane; lyrics.enabled in the config switches it on and off live.
+// p is the lyrics source.
+func New(p core.Provider) *Model { return &Model{provider: p} }
 
-// On reports whether the pane is enabled and switched on.
-func (m *Model) On() bool { return m.enabled && m.on }
+// On reports whether lyrics.enabled is set.
+func (m *Model) On() bool { return utils.GetConfig().Lyrics.Enabled }
 
-// HelpBinding hides the toggle's help entry when lyrics are disabled by config.
-func (m *Model) HelpBinding(b key.Binding) key.Binding {
-	if !m.enabled {
-		b.SetEnabled(false)
-	}
-	return b
-}
-
-// Toggle flips the pane, persists the choice and fetches for the current
-// track when switching on.
-func (m *Model) Toggle() tea.Cmd {
-	if !m.enabled {
-		return nil
-	}
-	m.on = !m.on
-	if err := state.Save(stateFile, saved{Off: !m.on}); err != nil {
-		logger.Log.Warn().Err(err).Msg("failed to save lyrics state")
-	}
-	return m.fetch()
-}
+// Refresh fetches for the current track after lyrics.enabled changed.
+func (m *Model) Refresh() tea.Cmd { return m.fetch() }
 
 // OnMetadata records the current track and fetches its lyrics when the pane is on.
 func (m *Model) OnMetadata(q core.Query) tea.Cmd {

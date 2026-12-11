@@ -73,6 +73,9 @@ func New(enabled bool, max int, now func() time.Time) (*Tracker, error) {
 	return &Tracker{now: now, enabled: enabled, max: max, entries: f.Entries, names: map[string]string{}}, err
 }
 
+// SetEnabled turns recording on or off live.
+func (t *Tracker) SetEnabled(on bool) { t.enabled = on }
+
 // Now is the tracker's clock, for rendering relative times consistently.
 func (t *Tracker) Now() time.Time { return t.now() }
 

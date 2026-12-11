@@ -56,6 +56,9 @@ type MediaRequest struct {
 	// ContextName is the display name of the playlist/album the request is
 	// about (EntityURI when opening one, ContextURI when playing from one).
 	ContextName string
+	// Refresh marks a reload of the page on screen after a background cache
+	// refetch: the list keeps the cursor on the same row.
+	Refresh bool
 }
 
 type PaginationInfo struct {

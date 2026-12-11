@@ -19,6 +19,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
 
+	"github.com/dubeyKartikay/lazyspotify/core/cache"
 	"github.com/dubeyKartikay/lazyspotify/core/history"
 	"github.com/dubeyKartikay/lazyspotify/core/hooks"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
@@ -40,7 +41,7 @@ type Model struct {
 	volumeOverlayUntil time.Time
 	fatalErr           error
 	player             *coreplayer.Player
-	spotifyClient      *spotify.SpotifyClient
+	spotifyClient      *cache.Client
 	deviceAuth         *models.DeviceAuth
 	deviceAuthHint     string
 	mediaCenter        mediacenter.Model
@@ -122,6 +123,7 @@ type fatalErrMsg struct {
 type fatalQuitMsg struct{}
 
 func NewModel() *Model {
+	migrateSettings()
 	keys := common.NewAppKeyMap()
 	model := &Model{
 		authModel:   uiauth.NewModel(),
@@ -226,7 +228,10 @@ func (m *Model) start() error {
 	// session instead of asking the user to log in a second time.
 	m.authModel.Authenticator().SetPostAuthRedirect(m.player.PendingPairing)
 
-	m.spotifyClient, err = spotify.NewSpotifyClient(ctx, m.authModel.Authenticator())
+	api, err := spotify.NewSpotifyClient(ctx, m.authModel.Authenticator())
+	if err == nil {
+		m.spotifyClient = cache.New(api, func() time.Time { return m.now() })
+	}
 	if err != nil {
 		if spotify.IsAuthError(err) {
 			m.authModel.SetState(uiauth.NeedsAuth)
