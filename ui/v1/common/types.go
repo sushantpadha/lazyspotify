@@ -76,9 +76,11 @@ const (
 )
 
 type SongInfo struct {
+	URI      string // the playing track
 	Title    string
 	Artist   string
 	Album    string
+	Liked    bool // in Liked Songs; shows a heart
 	Position int
 	Duration int
 }

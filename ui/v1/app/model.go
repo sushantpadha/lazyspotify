@@ -13,6 +13,7 @@ import (
 	uiauth "github.com/dubeyKartikay/lazyspotify/ui/v1/auth"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/mediacenter"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/overlay"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
 
@@ -47,6 +48,10 @@ type Model struct {
 	history            *history.Tracker
 	session            *session.Saver
 	visualizer         *visualizer.Model
+	overlay            *overlay.Model // open overlay, nil when closed; see overlay.go
+	features           []feature      // lane C features; see features.go
+	now                func() time.Time
+	noticeUntil        time.Time // when the current notice ends; see notice.go
 }
 
 type mediaLoadedMsg struct {
@@ -117,6 +122,8 @@ func NewModel() *Model {
 		history:     newHistory(),
 		session:     newSession(),
 		visualizer:  visualizer.New(),
+		features:    newFeatures(),
+		now:         time.Now,
 	}
 	model.requestHandlers = map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd{
 		common.GetUserPlaylists:   model.handleGetUserPlaylists,
@@ -293,7 +300,7 @@ func (m *Model) showActionError(action string, err error) {
 	if action == "" {
 		action = "Error"
 	}
-	m.mediaCenter.SetDisplay(fmt.Sprintf("%s: %v", action, err))
+	m.showNotice(fmt.Sprintf("%s: %v", action, err))
 }
 
 func (m *Model) applyPlayerEvent(ev models.PlayerEvent) {
@@ -304,6 +311,7 @@ func (m *Model) applyPlayerEvent(ev models.PlayerEvent) {
 		}
 		artist := strings.Join(ev.Metadata.ArtistNames, ", ")
 		m.songInfo = common.SongInfo{
+			URI:      ev.Metadata.URI,
 			Title:    ev.Metadata.Name,
 			Artist:   artist,
 			Album:    ev.Metadata.AlbumName,
@@ -366,6 +374,7 @@ func (m *Model) updatePlayerStatus() {
 		Volume:      m.volumeInfo.Volume,
 		MaxVolume:   maxVolume,
 		Shuffled:    m.player.Shuffled(),
+		Repeat:      m.repeatMode(),
 	})
 }
 

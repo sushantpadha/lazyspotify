@@ -81,6 +81,15 @@ func (t *Tracker) SetContextName(contextURI, name string) {
 	t.names[contextURI] = name
 }
 
+// ContextName is the display name known for a context, or "" when none is
+// (never the placeholder).
+func (t *Tracker) ContextName(contextURI, album string) string {
+	if name := t.contextName(contextURI, album); name != placeholderName {
+		return name
+	}
+	return ""
+}
+
 // OnEvent feeds a player event. It returns the new entry and true when the
 // event caused a play to be recorded.
 func (t *Tracker) OnEvent(ev models.PlayerEvent) (Entry, bool) {

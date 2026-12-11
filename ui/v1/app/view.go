@@ -44,6 +44,9 @@ func (m *Model) View() tea.View {
 	if strip := m.visualizer.View(m.width, (m.height-lipgloss.Height(mediaCenterView))/2-helpRows); strip != "" {
 		layers = append(layers, lipgloss.NewLayer(strip).Y(m.height-helpRows-lipgloss.Height(strip)).ID("visualizer"))
 	}
+	if layer := m.overlayLayer(); layer != nil {
+		layers = append(layers, layer)
+	}
 	return tea.NewView(lipgloss.NewCompositor(layers...).Render())
 }
 

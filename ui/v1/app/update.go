@@ -18,6 +18,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if cmd, handled := m.handleOverlayInput(msg); handled {
+		return m, cmd
+	}
 	if cmd, handled := m.handleShellInput(msg); handled {
 		return m, cmd
 	}
@@ -30,12 +33,17 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.deviceAuth != nil {
 		return m, m.handleDeviceAuthInput(msg)
 	}
+	typing := m.textInputFocused() // before the key that ends the input is applied
 	centerCmd := m.mediaCenter.Update(msg)
 
 	if m.authModel != nil && m.authModel.State() < uiauth.Authenticated {
 		newModel, cmd := m.authModel.Update(msg)
 		m.authModel = newModel.(*uiauth.Model)
 		return m, cmd
+	}
+
+	if cmd, handled := m.handleFeatureKey(msg, typing); handled {
+		return m, tea.Batch(cmd, centerCmd)
 	}
 
 	if m.mediaCenter.IsOpen() {
@@ -72,6 +80,9 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.visualizer.Update(msg, m.playing); ok {
 		return cmd, true
 	}
+	if cmd, ok := m.handleFeatureMsg(msg); ok {
+		return cmd, true
+	}
 	switch msg := msg.(type) {
 	case deviceAuthMsg:
 		if m.playerReady {
@@ -100,6 +111,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.mediaCenter.TickPlayer(m.playing)
 		return ticker.DoTickFast(), true
 	case ticker.TickMsg:
+		m.expireNotice()
 		m.session.Tick(m.player.Shuffled())
 		return tea.Batch(m.mediaCenter.TickDisplay(), m.playRecorded(m.history.Tick())), true
 	case ticker.TickMsgVolume:
@@ -124,7 +136,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.deviceAuth = nil
 		m.playerReady = true
 		m.updatePlayerStatus()
-		return m.resumeSession(), true
+		return tea.Batch(m.resumeSession(), m.featuresReady()), true
 	case playerReadyErrMsg:
 		return m.setFatalError(fmt.Errorf("librespot daemon did not become ready: %w", msg.err)), true
 	case daemonRestartErrMsg:
@@ -137,7 +149,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.applyPlayerEvent(msg.event)
 		m.session.OnEvent(msg.event)
 		m.updatePlayerStatus()
-		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event)), true
+		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event), m.featuresEvent(msg.event)), true
 	case playerEventsClosedMsg:
 		logger.Log.Warn().Msg("player events stream closed")
 		return nil, true
