@@ -118,3 +118,6 @@ func (m *Model) Selection() (common.Entity, common.ListKind, bool) {
 func (m *Model) IsZenMode() bool {
 	return m.zenMode
 }
+
+// Restyle re-applies the current theme after a live theme change.
+func (m *Model) Restyle() { m.mediaPanel.Restyle() }

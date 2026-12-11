@@ -89,6 +89,11 @@ func newHarnessWith(t *testing.T, dir string, w, h int, setup func(*harness)) *h
 	// Never write the real now-playing.json or run the user's hook.
 	t.Setenv("XDG_RUNTIME_DIR", filepath.Join(dir, "run"))
 	cfg := utils.GetConfig()
+	if _, err := os.Stat(utils.ConfigPath()); err == nil { // a restart: settings saved by the last run
+		if saved, err := utils.LoadConfig(); err == nil {
+			cfg = saved
+		}
+	}
 	cfg.Hooks.OnTrackChange = nil
 	if !lyricsInUse { // keep the lyrics pane (and any fetch) out of tests that don't ask for it
 		cfg.Lyrics.Enabled = false

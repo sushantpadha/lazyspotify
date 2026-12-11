@@ -731,7 +731,7 @@ func TestLoadConfigLyrics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "lrclib" {
+	if cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "lrclib" {
 		t.Fatalf("lyrics defaults = %+v", cfg.Lyrics)
 	}
 	writeTestConfig(t, "lyrics:\n  enabled: false\n  provider: other\n")

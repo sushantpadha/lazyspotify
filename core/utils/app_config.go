@@ -21,7 +21,7 @@ const (
 		"history:\n  enabled: true\n  max_entries: 500\n" +
 		"session:\n  resume: true\n" +
 		"visualizer:\n  enabled: true\n  fps: 20\n" +
-		"lyrics:\n  enabled: true\n  provider: lrclib\n" +
+		"lyrics:\n  provider: lrclib\n" +
 		"theme:\n  name: default\n"
 
 	minVisualizerFPS = 1
@@ -174,6 +174,12 @@ func (c AppConfig) AuthTokenKey() string {
 	return defaultTokenKey
 }
 
+// DefaultConfig is the built-in config before config.yml is applied.
+func DefaultConfig() AppConfig { return getDefaultAppConfig() }
+
+// ConfigPath is the config.yml path, without creating it.
+func ConfigPath() string { return filepath.Join(getConfigDir(), appConfigFileName) }
+
 func getDefaultAppConfig() AppConfig {
 	cfg := AppConfig{}
 	cfg.LogLevel = "ERROR"
@@ -197,7 +203,7 @@ func getDefaultAppConfig() AppConfig {
 	cfg.Session.Resume = true
 	cfg.Visualizer.Enabled = true
 	cfg.Visualizer.FPS = 20
-	cfg.Lyrics.Enabled = true
+	cfg.Lyrics.Enabled = false
 	cfg.Lyrics.Provider = "lrclib"
 	cfg.Theme.Name = ThemeDefault
 	return cfg

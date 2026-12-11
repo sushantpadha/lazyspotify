@@ -33,6 +33,7 @@ orchestration state and the next step; keep it current at the end of each sessio
 | `y` | toggle lyrics | D4 |
 | `f` | filter current list | D3 |
 | `ctrl+l` | force redraw | D1 |
+| `,` | settings menu | F01 |
 | `,` | settings overlay | F |
 | `t` | pin playlist as full-screen target | F |
 | `P` | cycle panel closed → side → full | F (was toggle) |

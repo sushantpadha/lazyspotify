@@ -45,6 +45,9 @@ func (m *Model) View(maxW, maxH int) string {
 		foot = []string{"", m.asking.prompt + " y/n"}
 	case m.cfg.Hint != "":
 		foot = []string{"", dimStyle().Render(m.cfg.Hint)}
+		if row, ok := m.Selected(); ok && row.Note != "" {
+			foot = []string{"", dimStyle().Render(row.Note), dimStyle().Render(m.cfg.Hint)}
+		}
 	}
 
 	body, cursorLine := m.bodyLines()
