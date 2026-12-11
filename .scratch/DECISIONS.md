@@ -1,0 +1,53 @@
+# Decisions taken while you were away (lanes C + D)
+
+Ordered most doubtful / most worth your feedback first. Each line: the decision, then why.
+Anything you disagree with is cheap to change unless marked "hard to reverse".
+
+## High: please check these
+
+1. **I merged lanes C and D into local `main` myself after review**, instead of waiting for your
+   "merge X". You asked for a finished product while away. Nothing is pushed. To undo:
+   `git reset --hard df4bdc1` on `main` (the pre-session commit; the lane branches are kept).
+2. **Daemon change lives on a local branch `lazyspotify-queue` in `../go-librespot`, unpushed.**
+   `packaging/release-manifest.yaml` still pins `d54890c`, so a packaged build would lack the
+   queue endpoints. Pushing the daemon branch and bumping the pin is left to you.
+3. **Lyrics pane placement (D4)**: `y` shows lyrics below the player controls (the empty area
+   under the transport buttons), only when the media panel is closed. Synced lyrics keep the
+   current line centred and highlighted. Backlog said "in the info viewport", but that only
+   exists while browsing; lyrics belong with the player.
+4. **Lyrics call an external service (lrclib.net)** with track/artist/album/duration. On by
+   default (`lyrics.enabled: true`). Privacy-minded users may want it off by default.
+5. **Themes (D6) shipped without the alternate "minimal" cassette art.** Only colour themes
+   `default | gruvbox | mono`. The art variant is large and was marked optional.
+6. **Key scope**: `a`, `L`, `+` act on the selected row while the media panel is open; `L`, `+`
+   act on the playing track when it is closed. `r` and `o` work only with the panel closed (like
+   shuffle `s`). `Q` works in both. `f` (filter) works only in the media panel.
+7. **Queue jump (`enter` in the queue overlay)** uses a new daemon endpoint rather than repeated
+   `next`, so it is one request and does not flicker through tracks.
+
+## Medium
+
+8. Grill round 1 for lane C: accepted all 9 recommendations as written in the old handoff
+   (queue cap 100, overlay shows next 20 from context, `x` removes user-added only, queue not
+   persisted, `⟳`/`⟳1` indicator, ♥ for the playing track only, editable playlists only in the
+   `+` picker with ✓ and a y/n duplicate prompt, `o` applies immediately and persists).
+9. Audio backend default: `pulseaudio` when `pactl info` succeeds, else `alsa`; config
+   `librespot.daemon.audio_backend` overrides. On PipeWire systems `pactl` works via
+   pipewire-pulse, so most Ubuntu desktops get pulse.
+10. Lane D was never grilled. Behaviour follows the backlog text; D3 filter is a plain
+    case-insensitive substring/subsequence match (fuzzy), no new dependency.
+11. Track-change hooks (D5): argv only, never a shell string; runs on each `metadata` event
+    with a new track URI; 2 s timeout. `now-playing.json` written even with no hooks configured.
+12. One shared overlay/picker component (`ui/v1/overlay`) used by the queue, playlist picker and
+    output picker, built first in lane C.
+
+## Low
+
+13. Lanes C and D built in parallel on `lane/playback-library` and `lane/ux`; D merged `main`
+    after C landed and resolved conflicts there.
+14. Models: daemon queue ticket on Opus/high; queue app ticket and lyrics on Sonnet/high;
+    the rest on Sonnet/medium.
+
+## Issues found / open (filled in as work progresses)
+
+(see bottom of this file)

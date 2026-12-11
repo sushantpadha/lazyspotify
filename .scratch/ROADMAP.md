@@ -39,8 +39,8 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 |---|---|---|---|
 | A Foundation | `foundation` | done | Harness + core/state. |
 | B Headline | `headline` | done | Recent panel, resume, visualizer. |
-| C Playback & library | `playback-library` | backlog | C1 needs a daemon change first. |
-| D UX | `ux` | backlog | |
+| C Playback & library | `playback-library` | building | Grill round 1 recommendations accepted. Spec + tickets in `.scratch/playback-library/`. |
+| D UX | `ux` | building | Not grilled (user away). Spec + tickets in `.scratch/ux/`. |
 | E Robustness & shipping | `shipping` | backlog | E3 last: packages whatever landed. |
 
 ---
