@@ -11,7 +11,7 @@ orchestration state and the next step; keep it current at the end of each sessio
 ## Ground rules
 
 - **Two repos.** `app` = this repo, `daemon` = the go-librespot fork. Only the queue feature (C1) touches the daemon; its daemon work is done in that checkout and blocks the app-side ticket.
-- **Daemon before Web API.** Web API dev-mode quota is small and shared per developer account. The daemon already exposes (unused by the app today): `/player/add_to_queue`, `/player/repeat_context`, `/player/repeat_track`, `/player/output`, `/library/liked` (GET/POST), `/library/playlists`, `/library/playlists/add_tracks|remove_track|contains`, `/status`, `/events` (websocket).
+- **Daemon before Web API.** Web API dev-mode quota is small and shared per developer account. The app uses the daemon for queue, repeat, output, liked songs and playlist edits (`librespot/api_client_lane_c.go`). Daemon API: `../go-librespot/api-spec.yml`.
 - **Hot files stay thin wiring**: `ui/v1/app/model.go`, `ui/v1/app/update.go`, `ui/v1/app/view.go`, `ui/v1/common/keys.go`, `ui/v1/mediapanel/model.go`. Logic goes in new packages. These are merge-conflict magnets when lanes run in parallel.
 - **Keys are pre-allocated** (table below). A feature binds only its own key.
 - **On-disk state goes through `core/state`** (A1). Every persisted file uses its `Load`/`Save`.
@@ -56,6 +56,10 @@ orchestration state and the next step; keep it current at the end of each sessio
   input must be reported by `mediaCenter.TypingActive()` / `textInputFocused()`.
 - View goldens strip ANSI, so they miss colour changes. Use the `theme_*.ansi.golden` files for colour.
 - `core/utils` config loads before the logger: report config problems via `utils.ConfigWarnings()`.
+- Lane C POSTs don't retry on 5xx (a retried `add_tracks`/`output` double-applies). Keep it that way for non-idempotent calls.
+- The daemon's shared metadata fetcher is nil unless `metadata.enabled` (off in our generated config). Anything needing track names must not rely on it.
+- Before calling a playtest report a daemon bug, GET `/status` and `/player/queue` on the live daemon (port 4040). The queue "skipping" report was correct playback of a queued track that was also in the context.
+- Verify agent claims about third-party parsing (YAML, viper) with a throwaway test; an agent assumed an unquoted `#hex` reached the code as `""`, but viper drops the key.
 
 - Ticket worktrees are created by the orchestrator with `git worktree add -b t/<...> .claude/worktrees/<...> lane/<slug>` and handed to subagents by path. The Agent tool's own `isolation: worktree` branches from `origin/main`, which lacks lane work.
 

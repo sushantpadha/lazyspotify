@@ -39,8 +39,8 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 |---|---|---|---|
 | A Foundation | `foundation` | done | Harness + core/state. |
 | B Headline | `headline` | done | Recent panel, resume, visualizer. |
-| C Playback & library | `playback-library` | built, merged | Merged to `main`. Awaiting hand test + daemon pin bump; then `done`. |
-| D UX | `ux` | built, merged | D01-D06 merged to `main` (session 3, cloud). D06 not yet reviewed. Awaiting hand test. |
+| C Playback & library | `playback-library` | done | Hand-tested 2026-12-11. Daemon pin bump moved to E3. |
+| D UX | `ux` | done | Hand-tested 2026-12-11. D06 reviewed + fixed (session 4). |
 | F Settings menu | `settings` | backlog | Asked for 2026-12-11. Grill + spec in a fresh session. |
 | E Robustness & shipping | `shipping` | backlog | E3 last: packages whatever landed. |
 
@@ -52,103 +52,17 @@ Upstream issue numbers are noted where a feature closes one. Sizes: `XS`–`L`.
 
 ## Dependency graph / lanes
 
+Lanes A-D are done. Remaining:
+
 ```
-A0 harness ─┬─> everything
-A1 state ───┼─> B1 history ─> B2 resume
-            ├─> C1 queue (persist)        E1 cache
-Lane B: B3 visualizer (independent after A0)
-Lane C: C2, C3, C4, C5 (independent after A0; C1 needs daemon change first)
-Lane D: D1, D2, D3, D4, D5, D6
-Lane E: E2, E3 (E3 last: packages whatever landed)
+F settings menu ──(grill first)──> spec ──> build
+E1 cache ─┐
+E2 doctor ┼─ independent of each other and of F once specced
+E3 packaging + CI + daemon pin ── last: packages whatever landed (F, E1, E2)
 ```
 
-Day 1: A0, A1, D1, E3 skeleton. Days 2–3: lanes B/C/D in parallel. Day 4: E1, E2, polish, release.
-
----
-
-## C — Playback & library (via the daemon)
-
-### C1. Queue  `L`  (cross-repo, closes part of upstream #37)
-- **Daemon:** add `GET /player/queue` that returns the upcoming tracks from player state
-  (`NextTracks`): `uri`, `name`, `artists`, `provider` (`queue` = user-added vs `context`).
-  Also add `POST /player/queue/clear` if the state machine allows it. Update OpenAPI spec +
-  generated code + tests in the daemon repo. Also emit a `queue` websocket event on change
-  if cheap.
-- **App:** `a` on any track/album/playlist row → `add_to_queue` (for album/playlist, resolve
-  tracks and enqueue in order, capped at 100). Show a toast: "Queued: X".
-- `Q` opens an overlay: "Next up (queued)" then "Next from <context>". `enter` jumps to that
-  track (`next` with uri if supported, otherwise repeated `next`). `x` removes the item only if
-  the daemon supports removal; otherwise hide `x`.
-- **Done when:** both repos are green, and an app test enqueues 2 tracks and sees them in the
-  overlay in order.
-
-### C2. Repeat modes  `S`  (rest of upstream #37)
-- `r` cycles off → context → track via `/player/repeat_context` and `/player/repeat_track`.
-  Read initial state from `/status`.
-- Indicator next to the shuffle state in the player/display (`⟳`, `⟳1`).
-- **Done when:** the test asserts the request sequence over 3 presses and the indicator in a snapshot.
-
-### C3. Like / Liked Songs  `S`  (closes upstream #57)
-- `L` toggles like on the current track, or on the selected row when a list has focus,
-  via `POST /library/liked`. Show a heart in the now-playing display. Fetch liked state on
-  each `metadata` event (`GET /library/liked?uris=`), cached per URI for the session.
-- Optimistic update, rolled back on error with a toast.
-- **Done when:** a test covers the toggle, the rollback on a 500 response, and the heart in the snapshot.
-
-### C4. Add to playlist  `M`
-- `+` opens a picker of the user's editable playlists (`/library/playlists`), with a
-  type-to-filter input. Mark playlists that already contain the track
-  (`/library/playlists/contains`) with ✓. `enter` adds the track; `enter` on a ✓ row asks
-  to confirm a duplicate.
-- **Done when:** the test covers filtering, ✓ marks and the add request body.
-
-### C5. Audio backend + output device  `M`  (closes upstream #48)
-- Make `audio_backend` configurable (`alsa` | `pulseaudio`, plus `audio-toolbox` on macOS).
-  Today `librespot_config.go` hardcodes it and regenerates the file on every start, which
-  is the cause of #48. Default to `pulseaudio` when `pactl info` succeeds, else `alsa`.
-- `o` opens a device picker (ALSA: parse `aplay -L`; Pulse: `pactl list short sinks`) →
-  `POST /player/output {device}`. Persist the last choice in A1 state.
-- **Done when:** config round-trip tests pass, and the picker test mocks the command output.
-
----
-
-## D — UX
-
-### D1. Redraw hotkey  `XS`  (closes upstream #52)
-`ctrl+l` triggers a full clear-and-repaint (`tea.ClearScreen`). Add it to help.
-
-### D2. Wide-char / emoji safe rendering  `S–M`  (closes upstream #51)
-- Audit every truncation/padding path (`medialist`, `displayscreen`, `mediapanel/view.go`,
-  cassette title) and route it through one `textutil.Truncate(s, cells)` using display width
-  (`clipperhouse/displaywidth` is already a dependency). Handle ZWJ emoji, CJK and combining marks.
-- **Done when:** table-driven tests cover 🎵, 👨‍👩‍👧, 日本語, `é`, and no snapshot row
-  exceeds the terminal width.
-
-### D3. Filter within current list  `S`
-`f` opens an inline fuzzy filter over loaded rows (client-side, no API calls). `esc` clears
-it, `enter` selects. Don't confuse with `/` (Spotify search). Fetch remaining pages first
-if the list is under 500 items.
-
-### D4. Lyrics  `M`  (closes upstream #42)
-- Source: LRCLIB (`lrclib.net/api/get` by track, artist, album, duration). No key needed.
-  Cache results in A1 state (including "not found").
-- `y` toggles a lyrics pane in the info viewport. Synced LRC highlights the current line
-  and auto-scrolls. Plain lyrics just scroll. Network failure gives a quiet "no lyrics".
-- Config `lyrics.enabled`, `lyrics.provider` (an interface so another provider can be added later).
-- **Done when:** LRC parser tests pass, and a snapshot with a fixture LRC at position 42 s
-  highlights the right line.
-
-### D5. Track-change hooks  `S`
-- Config `hooks.on_track_change: ["notify-send", "{title}", "{artist}"]` (argv form, never
-  a shell string). Env vars `LS_TITLE`, `LS_ARTIST`, `LS_ALBUM`, `LS_URI` are set too.
-  Run async, with a 2 s timeout and errors logged.
-- Also write `$XDG_RUNTIME_DIR/lazyspotify/now-playing.json` for waybar/polybar.
-- **Done when:** a test hook script writes its argv to a temp file and the test asserts it.
-
-### D6. Themes + alternate cassette art  `M`  (closes upstream #35, optional)
-Pull the hardcoded colours in `player`, `medialist` and `displayscreen` into a `theme` struct.
-Config `theme: default|gruvbox|mono` plus per-key overrides. Ship one alternative player
-art (`player.style: cassette|minimal`).
+F and E1/E2 touch different code (F: config + a new overlay; E1: spotify client paging; E2: a new
+subcommand + fatal screen) and can be built in parallel once each is grilled and specced.
 
 ---
 
@@ -176,6 +90,10 @@ art (`player.style: cassette|minimal`).
 - Smoke test: install the `.deb` in an `ubuntu:26.04` container and run `lazyspotify --version`
   and `lazyspotify doctor --no-network`.
 - Release on tag. Keep this repo's `debian/` as the base.
+- **Daemon pin**: `packaging/release-manifest.yaml` pins go-librespot `d54890c`, which lacks the
+  queue endpoints (branch `lazyspotify-queue`, tip `3ba8478`, unpushed in `../go-librespot`).
+  The daemon branch must be pushed somewhere the release build can fetch (user's call: which
+  remote) and the pin bumped, or packaged builds ship without a working queue.
 
 ---
 
@@ -186,6 +104,9 @@ User request (2026-12-11): an in-app settings menu instead of more hotkeys.
   style (needs the alternate art skipped in D6), width of the text/media panel, and other existing
   config keys where it makes sense.
 - Lyrics entry must say next to it that it sends track/artist/album/duration to lrclib.net.
+- Folded-in follow-ups from lanes C/D: alternate "minimal" cassette art (skipped in D6); theming
+  bubbles' help bar and list chrome in the default theme; queue overlay marking a queued copy of a
+  track that is also in the playing context (looked like a bug in the playtest).
 - Open questions for the grill: how it opens (key? `?`-style overlay?), live apply vs restart,
   writes back to `config.yml` or to `core/state`, whether `v`/`y` hotkeys stay, which config keys
   are exposed, reset-to-default.
