@@ -374,6 +374,7 @@ func (m *Model) updatePlayerStatus() {
 		Volume:      m.volumeInfo.Volume,
 		MaxVolume:   maxVolume,
 		Shuffled:    m.player.Shuffled(),
+		Repeat:      m.repeatMode(),
 	})
 }
 

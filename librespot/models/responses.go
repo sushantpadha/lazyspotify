@@ -42,6 +42,9 @@ const (
 	EventTypeStopped  EventType = "stopped"
 	EventTypeSeek     EventType = "seek"
 	EventTypeVolume   EventType = "volume"
+
+	EventTypeRepeatContext EventType = "repeat_context"
+	EventTypeRepeatTrack   EventType = "repeat_track"
 )
 
 type EventEnvelope struct {
@@ -98,6 +101,11 @@ type PlayerEvent struct {
 	Stopped  *StoppedEventData
 	Seek     *SeekEventData
 	Volume   *VolumeEventData
+	Repeat   *RepeatEventData // repeat_context and repeat_track
+}
+
+type RepeatEventData struct {
+	Value bool `json:"value"`
 }
 
 // Status is GET /status. Only the fields the app reads are modelled.

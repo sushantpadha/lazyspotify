@@ -43,6 +43,7 @@ func (m *Model) UpdateStatus(status Status) {
 	s.Volume = status.Volume
 	s.VolumeMax = status.MaxVolume
 	s.Shuffled = status.Shuffled
+	s.Repeat = status.Repeat
 }
 
 func (m *Model) ShowVolume() tea.Cmd {
