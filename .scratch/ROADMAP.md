@@ -41,8 +41,9 @@ Phases: `backlog` → `grilled` → `specced` → `ticketed` → `building` → 
 | B Headline | `headline` | done | Recent panel, resume, visualizer. |
 | C Playback & library | `playback-library` | done | Hand-tested 2026-12-11. Daemon pin bump moved to E3. |
 | D UX | `ux` | done | Hand-tested 2026-12-11. D06 reviewed + fixed (session 4). |
-| F Settings menu | `settings` | backlog | Asked for 2026-12-11. Grill + spec in a fresh session. |
-| E Robustness & shipping | `shipping` | backlog | E3 last: packages whatever landed. |
+| F Settings menu + full-screen view | `settings` | specced | Grilled 2026-12-11. Spec `.scratch/settings/spec.md`. |
+| G Playlist editing | `playlists` | specced | Grilled 2026-12-11. Blocked by F. Daemon first. Spec `.scratch/playlists/spec.md`. |
+| E Robustness & shipping | `shipping` | specced | Grilled 2026-12-11. E3 last. Spec `.scratch/shipping/spec.md`. |
 
 ---
 
@@ -55,10 +56,10 @@ Upstream issue numbers are noted where a feature closes one. Sizes: `XS`–`L`.
 Lanes A-D are done. Remaining:
 
 ```
-F settings menu ──(grill first)──> spec ──> build
+F settings menu + full-screen view ──> G playlist editing (daemon first)
 E1 cache ─┐
-E2 doctor ┼─ independent of each other and of F once specced
-E3 packaging + CI + daemon pin ── last: packages whatever landed (F, E1, E2)
+E2 doctor ┴─ independent of each other and of F/G
+E3 packaging + CI + daemon pin ── last: packages whatever landed (F, G, E1, E2)
 ```
 
 F and E1/E2 touch different code (F: config + a new overlay; E1: spotify client paging; E2: a new

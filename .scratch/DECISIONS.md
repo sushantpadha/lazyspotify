@@ -111,3 +111,28 @@ Most doubtful first.
   state pushed to Spotify keeps its 32-entry window; `/player/queue`, remove and skip_to use the
   snapshot's queued list when the queue overflows it. Context tracks are listed only while fewer
   than 32 tracks are queued. Queue size itself was never capped.
+- Daemon fork created: `sushantpadha/go-librespot`, branch `lazyspotify-queue` pushed (remote
+  `fork`). User rule: push only to the user's own clones/forks, never upstream. Merged lane
+  branches kept for now ("clean up later").
+
+### Grill (lanes F, G, E), all recommendations accepted unless noted
+
+F: `,` opens a settings overlay; live apply; saved to `config.yml` (comments kept, YAML node edit);
+rows = theme, lyrics (lrclib.net note), visualizer, cassette style, panel width, resume, history,
+seek step, volume step, Clear cache (E1), Reset all (y/n). `v`/`y` stay, work with panel open, and
+save like the menu. Lyrics default off; existing users keep their state. Minimal cassette = one reel
+strip + title + progress. Panel width narrow/medium/wide 30/40/50 %. Bubbles chrome themed in
+non-default themes only. `Q` overlay: `+` marker on queued rows and a divider. **User addition:**
+`P` cycles closed → side → full screen; full screen hides the cassette, one-line now-playing bar,
+**two columns** (user chose over one list): browser left, pinned target playlist right (`t` pins,
+`tab` switches, `+` adds straight to it). Panel state + pin restored on restart (core/state).
+
+G (new lane, user asked for all actions, separate from F): `c` create (private), `e` rename,
+`x` remove (instant, no undo), `J`/`K` move, `D` delete/unfollow (y/n). Works wherever a
+playlist's songs are listed; "Can't edit <name>" on non-editable; collaborative = editable.
+Daemon endpoints first, not the Web API.
+
+E: cache on by default, TTL 6 h, snapshot_id refetch, `cache clear` + menu row. Doctor: the 7
+checks as listed. Startup "Connecting… Ns" + doctor hint at 20 s. Crash screen: last 20 stderr
+lines, doctor hint, `r` restart. Releases: `v*` tag → `.deb` + GitHub Release on the fork,
+`+fork.N`, no apt repo.
