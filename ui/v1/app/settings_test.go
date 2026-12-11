@@ -55,6 +55,8 @@ func TestSettingsRowKinds(t *testing.T) {
 	h.Key(",")
 	h.Key("down") // lyrics
 	h.Key("down") // visualizer
+	h.Key("down") // cassette
+	h.Key("down") // panel width
 	h.Key("down") // resume
 	h.Key("down") // history
 	if !utils.GetConfig().History.Enabled {
@@ -91,7 +93,7 @@ func TestSettingsStepsApplyToTransport(t *testing.T) {
 	h := newHarness(t, 120, 40)
 	h.Emit(testSongEvent())
 	h.Key(",")
-	for range 6 {
+	for range 8 {
 		h.Key("down")
 	}
 	h.Key("l") // volume step 20 -> 25
@@ -135,10 +137,9 @@ func TestSettingsKeepComments(t *testing.T) {
 	}
 	h := newHarnessIn(t, dir, 120, 40)
 	h.Key(",")
-	h.Key("down")
-	h.Key("down")
-	h.Key("down")
-	h.Key("down")
+	for range 6 {
+		h.Key("down")
+	}
 	h.Key("enter") // history off
 	assertGolden(t, "settings_config_yml", readConfigYML(t))
 }
@@ -152,7 +153,7 @@ func TestSettingsResetAll(t *testing.T) {
 	if !utils.GetConfig().Lyrics.Enabled {
 		t.Fatal("lyrics not on")
 	}
-	for range 6 {
+	for range 8 {
 		h.Key("down")
 	}
 	h.Key("enter") // reset row asks
@@ -180,7 +181,7 @@ func TestSettingsActionRowHook(t *testing.T) {
 	t.Cleanup(settings.ResetActions)
 	h := newHarness(t, 120, 40)
 	h.Key(",")
-	for range 7 {
+	for range 9 {
 		h.Key("down")
 	}
 	if !strings.Contains(h.View(), "Run test action") {

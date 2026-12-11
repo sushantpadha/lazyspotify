@@ -155,6 +155,7 @@ type AppConfig struct {
 		OnTrackChange []string `mapstructure:"on_track_change"`
 	} `mapstructure:"hooks"`
 	Theme ThemeConfig `mapstructure:"theme"`
+	UI    UIConfig    `mapstructure:"ui"`
 }
 
 func (c AppConfig) SpotifyClientID() string {
@@ -206,6 +207,7 @@ func getDefaultAppConfig() AppConfig {
 	cfg.Lyrics.Enabled = false
 	cfg.Lyrics.Provider = "lrclib"
 	cfg.Theme.Name = ThemeDefault
+	cfg.UI = UIConfig{Cassette: CassetteClassic, PanelWidth: PanelMedium}
 	return cfg
 }
 
@@ -242,6 +244,7 @@ func LoadConfig() (AppConfig, error) {
 	config.Visualizer.FPS = min(max(config.Visualizer.FPS, minVisualizerFPS), maxVisualizerFPS)
 	keepNullThemeColors(v, &config.Theme)
 	config.Theme = normalizeThemeConfig(config.Theme)
+	config.UI = normalizeUIConfig(config.UI)
 	return config, nil
 }
 
@@ -393,4 +396,6 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("lyrics.provider", defaults.Lyrics.Provider)
 	v.SetDefault("hooks.on_track_change", defaults.Hooks.OnTrackChange)
 	v.SetDefault("theme.name", defaults.Theme.Name)
+	v.SetDefault("ui.cassette", defaults.UI.Cassette)
+	v.SetDefault("ui.panel_width", defaults.UI.PanelWidth)
 }

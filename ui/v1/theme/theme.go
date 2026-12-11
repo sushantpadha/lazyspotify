@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/lipgloss/v2"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
@@ -206,4 +207,24 @@ func (t Theme) StyleHelp(h *help.Model) {
 	s.FullSeparator = s.FullSeparator.Foreground(t.Muted)
 	s.Ellipsis = s.Ellipsis.Foreground(t.Muted)
 	h.Styles = s
+}
+
+// StyleList themes a list's chrome: title bar, status line, pagination and
+// its help line. It does nothing for the untouched default theme.
+func (t Theme) StyleList(s *list.Styles) {
+	if !t.Themed {
+		return
+	}
+	s.Title = s.Title.Background(t.AccentDim).Foreground(t.LabelBg)
+	s.Spinner = s.Spinner.Foreground(t.Accent)
+	s.StatusBar = s.StatusBar.Foreground(t.Muted)
+	s.StatusEmpty = s.StatusEmpty.Foreground(t.Muted)
+	s.StatusBarActiveFilter = s.StatusBarActiveFilter.Foreground(t.Accent)
+	s.StatusBarFilterCount = s.StatusBarFilterCount.Foreground(t.Muted)
+	s.PaginationStyle = s.PaginationStyle.Foreground(t.Muted)
+	s.HelpStyle = s.HelpStyle.Foreground(t.Muted)
+	s.ActivePaginationDot = s.ActivePaginationDot.Foreground(t.Accent)
+	s.InactivePaginationDot = s.InactivePaginationDot.Foreground(t.Muted)
+	s.ArabicPagination = s.ArabicPagination.Foreground(t.Muted)
+	s.DividerDot = s.DividerDot.Foreground(t.Muted)
 }

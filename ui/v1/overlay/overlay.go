@@ -29,8 +29,11 @@ type Row struct {
 }
 
 // Section is a group of rows under a header. An empty Header shows no header line.
+// A Divider header is drawn dim, as a separator between blocks. Headers are
+// never rows: the cursor skips them.
 type Section struct {
-	Header string
+	Header  string
+	Divider bool
 	Rows   []Row
 }
 

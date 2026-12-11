@@ -35,6 +35,8 @@ var all = []Setting{
 	{Key: "theme.name", Label: "Theme", Kind: Choice, Choices: utils.ThemeNames()},
 	{Key: "lyrics.enabled", Label: "Lyrics", Kind: Bool, Note: "Sends track, artist, album and duration to lrclib.net"},
 	{Key: "visualizer.enabled", Label: "Visualizer", Kind: Bool, Note: "Needs cava on PATH"},
+	{Key: "ui.cassette", Label: "Cassette style", Kind: Choice, Choices: utils.CassetteStyles},
+	{Key: "ui.panel_width", Label: "Side panel width", Kind: Choice, Choices: utils.PanelWidths},
 	{Key: "session.resume", Label: "Resume last session", Kind: Bool},
 	{Key: "history.enabled", Label: "Listening history", Kind: Bool},
 	{Key: "librespot.seek-step-ms", Label: "Seek step (ms)", Kind: Int, Min: 1000, Max: 30000, Step: 1000},
@@ -63,6 +65,10 @@ func (s Setting) Get(cfg utils.AppConfig) any {
 		return cfg.Lyrics.Enabled
 	case "visualizer.enabled":
 		return cfg.Visualizer.Enabled
+	case "ui.cassette":
+		return cfg.UI.Cassette
+	case "ui.panel_width":
+		return cfg.UI.PanelWidth
 	case "session.resume":
 		return cfg.Session.Resume
 	case "history.enabled":
@@ -83,6 +89,10 @@ func (s Setting) put(cfg *utils.AppConfig, v any) {
 		cfg.Lyrics.Enabled = v.(bool)
 	case "visualizer.enabled":
 		cfg.Visualizer.Enabled = v.(bool)
+	case "ui.cassette":
+		cfg.UI.Cassette = v.(string)
+	case "ui.panel_width":
+		cfg.UI.PanelWidth = v.(string)
 	case "session.resume":
 		cfg.Session.Resume = v.(bool)
 	case "history.enabled":

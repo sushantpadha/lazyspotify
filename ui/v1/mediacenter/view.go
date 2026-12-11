@@ -2,7 +2,20 @@ package mediacenter
 
 import (
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/core/utils"
 )
+
+// panelCols is the side panel width in columns. Medium is the original fixed
+// 30; narrow and wide keep the spec's 30 : 40 : 50 ratio around it.
+func panelCols() int {
+	switch utils.GetConfig().UI.PanelWidth {
+	case utils.PanelNarrow:
+		return 22
+	case utils.PanelWide:
+		return 37
+	}
+	return 30
+}
 
 func (m *Model) View(maxW, maxH int) string {
 	playerView := m.player.View(m.zenMode)
@@ -10,7 +23,7 @@ func (m *Model) View(maxW, maxH int) string {
 	var mediaList string
 	listW := 0
 	if m.mediaListOpen {
-		listW = 30
+		listW = panelCols()
 		m.mediaPanel.SetSize(listW, playerH)
 		mediaList = m.mediaPanel.View()
 	}

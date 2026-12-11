@@ -3,6 +3,7 @@ package theme
 import (
 	"testing"
 
+	"charm.land/bubbles/v2/list"
 	"charm.land/lipgloss/v2"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 )
@@ -85,5 +86,20 @@ func TestThemedFlag(t *testing.T) {
 	}
 	if !FromConfig(utils.ThemeConfig{Name: utils.ThemeDefault, Colors: map[string]string{"accent": "#112233"}}).Themed {
 		t.Fatal("default with overrides must be themed")
+	}
+}
+
+func TestStyleListOnlyForThemedThemes(t *testing.T) {
+	base := list.New(nil, list.NewDefaultDelegate(), 0, 0).Styles
+	def := base
+	FromConfig(utils.ThemeConfig{Name: utils.ThemeDefault}).StyleList(&def)
+	if def.PaginationStyle.GetForeground() != base.PaginationStyle.GetForeground() || def.StatusBar.GetForeground() != base.StatusBar.GetForeground() {
+		t.Fatal("default theme changed list chrome")
+	}
+	g := base
+	th := FromConfig(utils.ThemeConfig{Name: utils.ThemeGruvbox})
+	th.StyleList(&g)
+	if g.ActivePaginationDot.GetForeground() != th.Accent || g.StatusBar.GetForeground() != th.Muted || g.Title.GetBackground() != th.AccentDim {
+		t.Fatal("gruvbox list chrome not themed")
 	}
 }

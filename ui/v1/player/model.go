@@ -31,6 +31,7 @@ type Model struct {
 	style    lipgloss.Style
 	cassette cassette
 	controls []button
+	title    string
 }
 
 type button struct {
