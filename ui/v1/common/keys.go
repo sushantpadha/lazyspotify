@@ -29,6 +29,9 @@ type AppKeyMap struct {
 	ZenMode        key.Binding
 	Recent         key.Binding
 	Visualizer     key.Binding
+	Redraw         key.Binding
+	Filter         key.Binding
+	Lyrics         key.Binding
 	MediaPanelOpen bool
 	InfoOpen       bool
 }
@@ -131,6 +134,18 @@ func NewAppKeyMap() AppKeyMap {
 			key.WithKeys("v"),
 			key.WithHelp("v", "visualizer"),
 		),
+		Redraw: key.NewBinding(
+			key.WithKeys("ctrl+l"),
+			key.WithHelp("ctrl+l", "redraw"),
+		),
+		Filter: key.NewBinding(
+			key.WithKeys("f"),
+			key.WithHelp("f", "filter list"),
+		),
+		Lyrics: key.NewBinding(
+			key.WithKeys("y"),
+			key.WithHelp("y", "lyrics"),
+		),
 	}
 }
 
@@ -141,7 +156,7 @@ func (k AppKeyMap) ShortHelp() []key.Binding {
 
 func (k AppKeyMap) FullHelp() [][]key.Binding {
 	help := [][]key.Binding{
-		{k.ToggleHelp, k.Quit, k.TogglePanel},
+		{k.ToggleHelp, k.Quit, k.TogglePanel, k.Redraw},
 	}
 	if k.MediaPanelOpen {
 		if k.InfoOpen {
