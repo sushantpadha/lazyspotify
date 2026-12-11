@@ -13,7 +13,11 @@ import (
 )
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	_, cmd := m.update(msg)
+	return m, tea.Batch(cmd, m.visualizer.SetPlaying(m.playing))
+}
 
+func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if cmd, handled := m.handleShellInput(msg); handled {
 		return m, cmd
 	}
@@ -59,12 +63,15 @@ func (m *Model) handleShellInput(msg tea.Msg) (tea.Cmd, bool) {
 		}
 	case tea.WindowSizeMsg:
 		m.setSize(msg.Width, msg.Height)
-		return nil, true
+		return m.visualizer.Resize(msg.Width), true
 	}
 	return nil, false
 }
 
 func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
+	if cmd, ok := m.visualizer.Update(msg, m.playing); ok {
+		return cmd, true
+	}
 	switch msg := msg.(type) {
 	case deviceAuthMsg:
 		if m.playerReady {
@@ -93,7 +100,8 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.mediaCenter.TickPlayer(m.playing)
 		return ticker.DoTickFast(), true
 	case ticker.TickMsg:
-		return m.mediaCenter.TickDisplay(), true
+		m.session.Tick(m.player.Shuffled())
+		return tea.Batch(m.mediaCenter.TickDisplay(), m.playRecorded(m.history.Tick())), true
 	case ticker.TickMsgVolume:
 		m.mediaCenter.HideVolume()
 		return nil, true
@@ -116,7 +124,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		m.deviceAuth = nil
 		m.playerReady = true
 		m.updatePlayerStatus()
-		return nil, true
+		return m.resumeSession(), true
 	case playerReadyErrMsg:
 		return m.setFatalError(fmt.Errorf("librespot daemon did not become ready: %w", msg.err)), true
 	case daemonRestartErrMsg:
@@ -127,8 +135,9 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		return m.setFatalError(err), true
 	case playerEventMsg:
 		m.applyPlayerEvent(msg.event)
+		m.session.OnEvent(msg.event)
 		m.updatePlayerStatus()
-		return m.waitForPlayerEvent(), true
+		return tea.Batch(m.waitForPlayerEvent(), m.playRecorded(m.history.OnEvent(msg.event)), m.finishResume(msg.event)), true
 	case playerEventsClosedMsg:
 		logger.Log.Warn().Msg("player events stream closed")
 		return nil, true
@@ -193,6 +202,8 @@ func (m *Model) handleTransportInput(msg tea.Msg, centerCmd tea.Cmd) (tea.Cmd, b
 		return tea.Batch(m.incrementVolumeCmd(), centerCmd), true
 	case key.Matches(keyMsg, m.keys.Shuffle):
 		return tea.Batch(m.shuffleCmd(), centerCmd), true
+	case key.Matches(keyMsg, m.keys.Visualizer):
+		return tea.Batch(m.visualizer.Toggle(), centerCmd), true
 	}
 
 	return nil, false

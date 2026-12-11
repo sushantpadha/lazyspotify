@@ -14,9 +14,12 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/mediacenter"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
 
+	"github.com/dubeyKartikay/lazyspotify/core/history"
 	"github.com/dubeyKartikay/lazyspotify/core/logger"
 	coreplayer "github.com/dubeyKartikay/lazyspotify/core/player"
+	"github.com/dubeyKartikay/lazyspotify/core/session"
 	"github.com/dubeyKartikay/lazyspotify/core/ticker"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
@@ -41,6 +44,9 @@ type Model struct {
 	help               help.Model
 	keys               common.AppKeyMap
 	requestHandlers    map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd
+	history            *history.Tracker
+	session            *session.Saver
+	visualizer         *visualizer.Model
 }
 
 type mediaLoadedMsg struct {
@@ -108,6 +114,9 @@ func NewModel() *Model {
 		mediaCenter: mediacenter.NewModel(keys),
 		help:        newHelpModel(),
 		keys:        keys,
+		history:     newHistory(),
+		session:     newSession(),
+		visualizer:  visualizer.New(),
 	}
 	model.requestHandlers = map[common.MediaRequestKind]func(common.MediaRequest) tea.Cmd{
 		common.GetUserPlaylists:   model.handleGetUserPlaylists,
@@ -122,6 +131,8 @@ func NewModel() *Model {
 		common.GetArtistAlbums:    model.handleGetArtistAlbums,
 		common.GetAlbumTracks:     model.handleGetAlbumTracks,
 		common.PlayTrack:          model.handlePlayTrackRequest,
+		common.GetRecentTracks:    model.handleGetRecent,
+		common.GetRecentContexts:  model.handleGetRecent,
 	}
 	return model
 }
@@ -163,6 +174,8 @@ func (m *Model) setSize(width, height int) {
 }
 
 func (m *Model) shutdown() {
+	m.visualizer.Stop()
+	m.session.Save(m.player.Shuffled())
 	if m.player == nil {
 		return
 	}

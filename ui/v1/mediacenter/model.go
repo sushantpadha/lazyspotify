@@ -74,6 +74,10 @@ func (m *Model) SetStatus(kind common.ListKind, message string) tea.Cmd {
 	return m.mediaPanel.SetStatus(kind, message)
 }
 
+func (m *Model) RefreshRecent() tea.Cmd {
+	return m.mediaPanel.RefreshRecent()
+}
+
 func (m *Model) CloseLibrary() {
 	m.mediaListOpen = false
 	m.mediaPanel.CloseInfo()

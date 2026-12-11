@@ -7,6 +7,9 @@ type Entity struct {
 	Desc string
 	ID   string
 	Img  string
+	// ContextURI/ContextName: the album/playlist a Recent row replays in.
+	ContextURI  string
+	ContextName string
 }
 
 func NewEntity(name, desc, uri, img string) Entity {
@@ -33,6 +36,8 @@ const (
 	GetArtistAlbums
 	GetAlbumTracks
 	PlayTrack
+	GetRecentTracks
+	GetRecentContexts
 )
 
 type MediaRequest struct {
@@ -44,6 +49,9 @@ type MediaRequest struct {
 	ContextURI  string
 	Query       string
 	ShowLoading bool
+	// ContextName is the display name of the playlist/album the request is
+	// about (EntityURI when opening one, ContextURI when playing from one).
+	ContextName string
 }
 
 type PaginationInfo struct {
@@ -64,6 +72,7 @@ const (
 	Shows
 	Episodes
 	AudioBooks
+	Recent
 )
 
 type SongInfo struct {
@@ -81,6 +90,8 @@ type VolumeInfo struct {
 
 func RequestKindForListKind(kind ListKind) MediaRequestKind {
 	switch kind {
+	case Recent:
+		return GetRecentTracks
 	case Tracks:
 		return GetSavedTracks
 	case Albums:
@@ -94,6 +105,8 @@ func RequestKindForListKind(kind ListKind) MediaRequestKind {
 
 func SearchRequestKindForListKind(kind ListKind) MediaRequestKind {
 	switch kind {
+	case Recent: // local history, not searchable
+		return GetRecentTracks
 	case Tracks:
 		return SearchTracks
 	case Albums:
@@ -132,6 +145,8 @@ func KindForRequestKind(kind MediaRequestKind) ListKind {
 		return Artists
 	case SearchPlaylists:
 		return Playlists
+	case GetRecentTracks, GetRecentContexts:
+		return Recent
 	default:
 		return Playlists
 	}
@@ -153,6 +168,8 @@ func ListTitle(kind ListKind) string {
 		return "Episodes"
 	case AudioBooks:
 		return "Audiobooks"
+	case Recent:
+		return "Recent"
 	default:
 		return "Media"
 	}
@@ -174,6 +191,8 @@ func ListTitleAbbr(kind ListKind) string {
 		return "EP"
 	case AudioBooks:
 		return "AB"
+	case Recent:
+		return "RE"
 	default:
 		return "Media"
 	}

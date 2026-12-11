@@ -1,0 +1,9 @@
+#!/bin/sh
+# Fake cava for tests: reads bars= from the config passed with -p, prints two
+# fixed ramp frames in raw ascii format, then idles with a child process so
+# tests can check the whole process group is killed. FAKE_CAVA_BARS overrides
+# the bar count it prints.
+bars=${FAKE_CAVA_BARS:-$(sed -n 's/^bars *= *//p' "$2")}
+awk -v n="$bars" 'BEGIN { for (f = 0; f < 2; f++) { for (i = 0; i < n; i++) printf "%d;", (i + f) % 17; printf "\n" } }'
+sleep 300 &
+wait

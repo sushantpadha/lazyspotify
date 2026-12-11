@@ -21,6 +21,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/internal/testkit/fakewebapi"
 	"github.com/dubeyKartikay/lazyspotify/librespot"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/*.golden files")
@@ -41,18 +42,40 @@ func TestMain(m *testing.M) {
 //   - tea.Tick cmds (global ticker, spinners, overlays) are dropped: time never advances;
 //   - waitForDaemonRestartFailure and waitForDeviceAuth are dropped: they block forever
 //     on a daemon-less player;
-//   - waitForPlayerEvent runs in the background and its message is consumed by Emit.
+//   - waitForPlayerEvent runs in the background and its message is consumed by Emit;
+//   - the visualizer's readFrame runs in the background and its messages are consumed by Frame.
+//
+// PATH is emptied so a real cava never runs, unless the test put the fake cava first
+// (useFakeCava).
 type harness struct {
 	t      *testing.T
 	m      *Model
 	daemon *fakedaemon.Server
 	web    *fakewebapi.Server
 	events chan tea.Msg // results of the background waitForPlayerEvent cmd
+	frames chan tea.Msg // results of the background visualizer readFrame cmds
+	// startup holds the requests made during startup, before the harness's Reset.
+	startup []fakedaemon.Request
 }
 
 func newHarness(t *testing.T, w, h int) *harness {
 	t.Helper()
-	dir := t.TempDir()
+	return newHarnessIn(t, t.TempDir(), w, h)
+}
+
+// newHarnessIn uses dir for HOME, config and state, so a second harness on the
+// same dir sees what the first one saved.
+func newHarnessIn(t *testing.T, dir string, w, h int) *harness {
+	t.Helper()
+	return newHarnessWith(t, dir, w, h, nil)
+}
+
+// newHarnessWith runs setup (if any) just before startup, e.g. to force daemon statuses.
+func newHarnessWith(t *testing.T, dir string, w, h int, setup func(*harness)) *harness {
+	t.Helper()
+	if !strings.HasPrefix(os.Getenv("PATH"), fakeCavaDir(t)+string(os.PathListSeparator)) {
+		t.Setenv("PATH", "")
+	}
 	for env, sub := range map[string]string{
 		"HOME":                  "home",
 		"XDG_CONFIG_HOME":       "config",
@@ -62,7 +85,7 @@ func newHarness(t *testing.T, w, h int) *harness {
 		t.Setenv(env, filepath.Join(dir, sub))
 	}
 
-	hs := &harness{t: t, daemon: fakedaemon.New(t), web: fakewebapi.New(t), events: make(chan tea.Msg, 1)}
+	hs := &harness{t: t, daemon: fakedaemon.New(t), web: fakewebapi.New(t), events: make(chan tea.Msg, 1), frames: make(chan tea.Msg, 8)}
 	hs.m = NewModel()
 	hs.m.player = coreplayer.NewWithLibrespot(librespot.Connect(context.Background(), hs.daemon.URL()))
 	hs.m.spotifyClient = hs.web.Client()
@@ -74,11 +97,15 @@ func newHarness(t *testing.T, w, h int) *harness {
 		t.Fatalf("event socket never connected: %v", err)
 	}
 	hs.Send(tea.WindowSizeMsg{Width: w, Height: h})
+	if setup != nil {
+		setup(hs)
+	}
 	// What Init's start cmd returns on success; start() itself is bypassed.
 	hs.Send(startupCompleteMsg{})
 	if !hs.m.playerReady {
 		t.Fatal("player not ready after startup")
 	}
+	hs.startup = hs.daemon.Requests()
 	hs.daemon.Reset()
 	return hs
 }
@@ -103,6 +130,9 @@ func (h *harness) run(cmd tea.Cmd) {
 		return
 	case strings.Contains(name, "waitForPlayerEvent"):
 		go func() { h.events <- cmd() }()
+		return
+	case strings.Contains(name, "readFrame"): // inlining may prefix the caller
+		go func() { h.frames <- cmd() }()
 		return
 	}
 
@@ -170,6 +200,36 @@ func (h *harness) Emit(ev models.PlayerEvent) {
 	case <-time.After(cmdTimeout):
 		h.t.Fatalf("event %s never reached the model", ev.Type)
 	}
+}
+
+// Frame feeds visualizer messages into Update until one frame has been handled.
+func (h *harness) Frame() {
+	h.t.Helper()
+	for {
+		select {
+		case msg := <-h.frames:
+			h.Send(msg)
+			if _, ok := msg.(visualizer.FrameMsg); ok {
+				return
+			}
+		case <-time.After(cmdTimeout):
+			h.t.Fatal("no visualizer frame arrived")
+		}
+	}
+}
+
+// fakeCavaDir holds the fake cava script.
+func fakeCavaDir(t *testing.T) string {
+	dir, err := filepath.Abs(filepath.Join("..", "visualizer", "testdata"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// useFakeCava puts the fake cava first on PATH for the next harness.
+func useFakeCava(t *testing.T) {
+	t.Setenv("PATH", fakeCavaDir(t)+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
 // View returns the rendered screen without ANSI escapes.

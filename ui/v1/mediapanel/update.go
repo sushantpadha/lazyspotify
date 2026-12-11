@@ -48,6 +48,9 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 		if key.Matches(msg, m.keys.CycleLibrary) {
 			return m.activateNextPanel()
 		}
+		if key.Matches(msg, m.keys.Recent) && m.activePanel().kind == common.Recent {
+			return m.activePanel().toggleRecentView()
+		}
 	}
 	beforeSelection := ""
 	if entity, ok := m.selectedEntity(); ok {
@@ -77,9 +80,18 @@ func (m *Model) SetStatus(kind common.ListKind, message string) tea.Cmd {
 func (m *Model) SetContent(entities []common.Entity, kind common.ListKind, pagination common.PaginationInfo, request common.MediaRequest) tea.Cmd {
 	cmd := m.panelForKind(request.PanelKind).SetContent(entities, kind, pagination, request)
 	if request.PanelKind == m.activePanel().kind {
-		m.syncInfoContent(true)
+		m.syncInfoContent(request.PanelKind != common.Recent) // Recent refreshes live: keep the info scroll
 	}
 	return cmd
+}
+
+// RefreshRecent reloads the Recent panel's current view once it has been shown.
+func (m *Model) RefreshRecent() tea.Cmd {
+	p := m.panelForKind(common.Recent)
+	if p.activeList().State() == medialist.Initialized {
+		return nil
+	}
+	return p.recentRequest(p.activeList().Request().Kind)
 }
 
 func (m *Model) activateNextPanel() tea.Cmd {
@@ -144,6 +156,9 @@ func (p *panel) Update(msg tea.Msg, keys common.AppKeyMap) tea.Cmd {
 }
 
 func (p *panel) Prepare(query string) tea.Cmd {
+	if p.kind == common.Recent { // local and cheap: always refresh the relative times
+		return p.recentRequest(p.activeList().Request().Kind)
+	}
 	if p.depth() == 1 && p.activeList().State() == medialist.Initialized {
 		request := common.RootMediaRequestForListKind(p.kind, query)
 		return func() tea.Msg { return request }
@@ -151,14 +166,45 @@ func (p *panel) Prepare(query string) tea.Cmd {
 	return nil
 }
 
+// recentRequest asks for one Recent view; it is local, so no spinner.
+func (p *panel) recentRequest(kind common.MediaRequestKind) tea.Cmd {
+	req := common.MediaRequest{Kind: kind, PanelKind: common.Recent, Page: 1}
+	return func() tea.Msg { return req }
+}
+
+func (p *panel) toggleRecentView() tea.Cmd {
+	if p.activeList().Request().Kind == common.GetRecentContexts {
+		return p.recentRequest(common.GetRecentTracks)
+	}
+	return p.recentRequest(common.GetRecentContexts)
+}
+
 func (p *panel) SetStatus(message string) tea.Cmd {
 	return p.activeList().SetStatus(message)
 }
 
 func (p *panel) SetContent(entities []common.Entity, kind common.ListKind, pagination common.PaginationInfo, request common.MediaRequest) tea.Cmd {
+	// A Recent refresh of the view on screen keeps the user's place in it.
+	prev, hadPrev := p.activeList().SelectedEntity()
+	keepPlace := hadPrev && p.kind == common.Recent && request.Kind == p.activeList().Request().Kind
+	prevIndex := p.activeList().Index()
 	cmd := p.activeList().SetContent(entities, kind)
+	if keepPlace {
+		p.activeList().Reselect(func(e common.Entity) bool {
+			if request.Kind == common.GetRecentContexts {
+				return e.ContextURI == prev.ContextURI // ID is the context's last track, which moves
+			}
+			return e.ID == prev.ID
+		}, prevIndex)
+	}
 	p.activeList().ApplyPagination(pagination, request)
 	p.activeList().SetTitle(stackTitle(p.lists.Items))
+	switch request.Kind {
+	case common.GetRecentTracks:
+		p.activeList().SetTitle("Recent tracks")
+	case common.GetRecentContexts:
+		p.activeList().SetTitle("Recent contexts")
+	}
 	return cmd
 }
 
@@ -171,18 +217,27 @@ func (p *panel) selectedAction() (common.MediaRequest, bool) {
 	p.prepareForKind(kind)
 	switch kind {
 	case common.Playlists:
-		return common.MediaRequest{Kind: common.GetPlaylistTracks, PanelKind: p.kind, Page: 1, EntityURI: entity.ID, ShowLoading: true}, true
+		return common.MediaRequest{Kind: common.GetPlaylistTracks, PanelKind: p.kind, Page: 1, EntityURI: entity.ID, ContextName: entity.Name, ShowLoading: true}, true
 	case common.Artists:
 		return common.MediaRequest{Kind: common.GetArtistAlbums, PanelKind: p.kind, Page: 1, EntityURI: entity.ID, ShowLoading: true}, true
 	case common.Albums:
-		return common.MediaRequest{Kind: common.GetAlbumTracks, PanelKind: p.kind, Page: 1, EntityURI: entity.ID, ShowLoading: true}, true
+		return common.MediaRequest{Kind: common.GetAlbumTracks, PanelKind: p.kind, Page: 1, EntityURI: entity.ID, ContextName: entity.Name, ShowLoading: true}, true
 	case common.Tracks:
 		return common.MediaRequest{
 			Kind:        common.PlayTrack,
 			PanelKind:   p.kind,
 			EntityURI:   entity.ID,
 			ContextURI:  p.activeList().Request().EntityURI,
+			ContextName: p.activeList().Request().ContextName,
 			ShowLoading: false,
+		}, true
+	case common.Recent:
+		return common.MediaRequest{
+			Kind:        common.PlayTrack,
+			PanelKind:   p.kind,
+			EntityURI:   entity.ID,
+			ContextURI:  entity.ContextURI,
+			ContextName: entity.ContextName,
 		}, true
 	default:
 		return common.MediaRequest{}, false
@@ -190,7 +245,7 @@ func (p *panel) selectedAction() (common.MediaRequest, bool) {
 }
 
 func (p *panel) prepareForKind(kind common.ListKind) {
-	if kind == common.Tracks {
+	if kind == common.Tracks || kind == common.Recent {
 		return
 	}
 	p.lists.Push(medialist.NewModel(kind))

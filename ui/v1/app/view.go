@@ -26,16 +26,23 @@ func (m *Model) View() tea.View {
 
 	mediaCenterView := m.mediaCenter.View(m.width, m.height)
 	helpKeys := m.keys.WithMediaPanelOpen(m.mediaCenter.IsOpen()).WithInfoOpen(m.mediaCenter.InfoOpen())
+	helpKeys.Visualizer = m.visualizer.HelpBinding(helpKeys.Visualizer)
 	helpLine := helpStyle.Width(m.width).Align(lipgloss.Center).Render(m.help.View(helpKeys))
 	if m.viewportTooSmall(mediaCenterView, helpLine) {
+		m.visualizer.View(m.width, 0) // no room: lets the visualizer stop cava
 		return tea.NewView(m.smallViewportView(mediaCenterView, helpLine))
 	}
 	modelView := lipgloss.NewStyle().Width(m.width).Height(m.height).Align(lipgloss.Center, lipgloss.Center).Render(mediaCenterView)
 	layers := []*lipgloss.Layer{
 		lipgloss.NewLayer(modelView).ID("model"),
 	}
+	helpRows := 0
 	if !m.mediaCenter.IsZenMode() {
-		layers = append(layers, lipgloss.NewLayer(helpLine).Y(m.height-lipgloss.Height(helpLine)).ID("help"))
+		helpRows = lipgloss.Height(helpLine)
+		layers = append(layers, lipgloss.NewLayer(helpLine).Y(m.height-helpRows).ID("help"))
+	}
+	if strip := m.visualizer.View(m.width, (m.height-lipgloss.Height(mediaCenterView))/2-helpRows); strip != "" {
+		layers = append(layers, lipgloss.NewLayer(strip).Y(m.height-helpRows-lipgloss.Height(strip)).ID("visualizer"))
 	}
 	return tea.NewView(lipgloss.NewCompositor(layers...).Render())
 }
