@@ -91,7 +91,7 @@ subcommand + fatal screen) and can be built in parallel once each is grilled and
   and `lazyspotify doctor --no-network`.
 - Release on tag. Keep this repo's `debian/` as the base.
 - **Daemon pin**: `packaging/release-manifest.yaml` pins go-librespot `d54890c`, which lacks the
-  queue endpoints (branch `lazyspotify-queue`, tip `3ba8478`, unpushed in `../go-librespot`).
+  queue endpoints (branch `lazyspotify-queue`, tip `f2d2c0a`, unpushed in `../go-librespot`).
   The daemon branch must be pushed somewhere the release build can fetch (user's call: which
   remote) and the pin bumped, or packaged builds ship without a working queue.
 

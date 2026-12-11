@@ -104,3 +104,10 @@ Most doubtful first.
   keys, theme rebuilt dozens of times per frame, help bar / inputs / panel border unthemed in
   non-default themes, unquoted-hex YAML hint). Not fixing: env-var colour overrides; mono shows
   errors in the same white as titles (greyscale by design). `default` stays byte-identical.
+
+## Session 5 (local)
+
+- Queue listing raised from 32 to 1024 queued tracks (user request; daemon `f2d2c0a`). Connect
+  state pushed to Spotify keeps its 32-entry window; `/player/queue`, remove and skip_to use the
+  snapshot's queued list when the queue overflows it. Context tracks are listed only while fewer
+  than 32 tracks are queued. Queue size itself was never capped.

@@ -20,7 +20,7 @@ Per-lane flow: `.scratch/ROADMAP.md` ("Per-lane flow"). Ticket worktree recipe a
 | E Robustness & shipping | backlog, **needs grilling** |
 
 - `main` == `origin/main` (pushed, user OK). Working tree clean. No ticket worktrees left.
-- Daemon: `../go-librespot` branch `lazyspotify-queue` (tip `3ba8478`) holds the queue endpoints and
+- Daemon: `../go-librespot` branch `lazyspotify-queue` (tip `f2d2c0a`) holds the queue endpoints and
   all review fixes. **Unpushed**; `make daemon` builds it locally. See "User decisions pending".
 - Specs/tickets of finished lanes stay in `.scratch/<lane>/` for reference; all tickets `resolved`.
 
@@ -51,7 +51,6 @@ Nothing is fully specced, so nothing can start building yet. In order:
 - Resume: if the paused load fails, the pending seek stays until the next metadata event (`ponytail:` comment in `core/session`).
 - Daemon can take ~30 s to connect when a Spotify access point times out. E2 candidate (startup feedback).
 - `v` (visualizer) and `y` (lyrics) only work with the media panel closed.
-- Daemon queue listing shows at most 32 upcoming entries.
 - `/player/output` with nothing playing records the device without probing it (daemon `ponytail:` comment).
 - Mono theme shows errors in the same white as titles; theme colour overrides can't come from env vars.
 
