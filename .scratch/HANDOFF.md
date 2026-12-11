@@ -26,51 +26,21 @@ The per-lane flow is in `.scratch/ROADMAP.md` ("Per-lane flow"). In short:
 
 Do not use the Agent tool's `isolation: worktree`: it branches from `origin/main`, which lacks local work.
 
-## State (2026-12-11)
+## State (2026-12-11, session 2: user away, orchestrator decides)
+
+User asked for lanes C and D to be finished autonomously, decisions logged in
+`.scratch/DECISIONS.md` (ranked by doubt) and raised when they return.
 
 | Lane | State |
 |---|---|
-| A Foundation | done, merged to local `main` |
-| B Headline (history/Recent, resume, visualizer) | done, merged to local `main` |
-| C Playback & library | **grill round 1 asked, answers pending** (below) |
-| D UX, E Robustness & shipping | backlog |
+| A, B | done, merged to local `main` |
+| C Playback & library | building on `lane/playback-library`; spec + tickets in `.scratch/playback-library/` |
+| D UX | building on `lane/ux`; spec + tickets in `.scratch/ux/` |
+| E | backlog |
 
-Local `main` is ahead of `origin/main` and unpushed. Branch `main` is checked out in the main checkout.
-
-## Lane C: where the grill stopped
-
-Round 1 was put to the user. Re-ask it (or ask whether they accept all recommendations):
-
-1. `a` queues the track; on an album/playlist, all its tracks in order (cap 100). Confirmation
-   "Queued: <name> (N tracks)" in the player display.
-2. `Q` opens a queue overlay: "Next up" (user-added) then "Next from <context>" (next 20). `esc` closes.
-3. `enter` jumps to that track, dropping skipped queued items. `x` removes a user-added track only
-   (needs a daemon change).
-4. Queue is not persisted across restarts.
-5. `r` cycles off → repeat all → repeat one; `⟳` / `⟳1` beside the shuffle indicator; initial state from the daemon.
-6. `L` and `+` act on the selected row when a list has focus, else on the playing track.
-7. ♥ beside the playing track's title only (no per-row hearts, to save Web API quota). Failed like
-   rolls back with a short error.
-8. `+` picker: editable playlists only, type to filter, ✓ when it already contains the track,
-   duplicate asks "Already in <name>, add again? y/n".
-9. `o` lists system audio outputs; choice applies immediately and persists. Audio backend auto-detected
-   (pulse if `pactl info` works, else alsa), config can override.
-
-Expect a short round 2 after the answers, then spec + tickets.
-
-### Lane C technical facts already gathered
-
-- Daemon checkout: `../go-librespot` (fork `dubeyKartikay/go-librespot`), at the pinned commit
-  `d54890c` from `packaging/release-manifest.yaml`. Daemon work goes on a branch there; the app
-  ticket that needs it is blocked by it. Rebuild with `make daemon`.
-- Daemon already exposes: `/player/add_to_queue`, `/player/repeat_context`, `/player/repeat_track`,
-  `/player/output`, `/library/liked`, `/library/playlists`, `/library/playlists/add_tracks|remove_track|contains`,
-  `/status`. API spec: `../go-librespot/api-spec.yml`.
-- Missing in daemon: `GET /player/queue` and queue item removal. Queue lives in
-  `p.state.player.NextTracks` (`daemon/player.go`, `setQueue`), so both are feasible.
-- `/player/next` takes no URI: jumping to a queued track means either a daemon change or repeated `next`.
-- The daemon loads tracks asynchronously; follow-up commands must wait for the `metadata` event
-  (see `CLAUDE.md`). The fake daemon doesn't model this, so assert request order in tests.
+Ticket status lives in each ticket's `Status:` line. Daemon ticket C01 is on branch
+`lazyspotify-queue` in `../go-librespot` (unpushed). Plan: C02 plumbing first, then C03-C07 in
+parallel; D01/D02/D05 first, then D03/D04; D06 themes after lane C lands on `main`.
 
 ## Known gaps carried forward
 
