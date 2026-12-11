@@ -72,7 +72,7 @@ func NewModel(keys common.AppKeyMap) Model {
 
 func defaultStyles() styles {
 	return styles{
-		panel:    lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()),
+		panel:    panelStyle(),
 		panelNav: lipgloss.NewStyle(),
 		panelNavActive: lipgloss.NewStyle().
 			Foreground(theme.Current().Accent).
@@ -98,11 +98,20 @@ func defaultStyles() styles {
 	}
 }
 
+func panelStyle() lipgloss.Style {
+	s := lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder())
+	if t := theme.Current(); t.Themed {
+		s = s.BorderForeground(t.Muted)
+	}
+	return s
+}
+
 func newSearchInput() textinput.Model {
 	input := textinput.New()
 	input.Prompt = "Search: "
 	input.Placeholder = "search"
 	input.CharLimit = 120
+	theme.Current().StyleInput(&input)
 	return input
 }
 

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"charm.land/bubbles/v2/textinput"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 
 	"github.com/dubeyKartikay/lazyspotify/core/auth"
 )
@@ -42,6 +43,7 @@ func newPasteInput() textinput.Model {
 	input.Prompt = "Callback: "
 	input.Placeholder = "paste the redirected browser url here"
 	input.CharLimit = 2048
+	theme.Current().StyleInput(&input)
 	return input
 }
 

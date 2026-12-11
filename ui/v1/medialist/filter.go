@@ -99,6 +99,7 @@ func (m *Model) BeginFilter() tea.Cmd {
 		in.Prompt = "Filter: "
 		in.Placeholder = "type to filter"
 		in.CharLimit = 120
+		theme.Current().StyleInput(&in)
 		prev, ok := m.SelectedEntity()
 		m.filter = filterState{on: true, input: in, src: m.items, prev: prev, hadPrev: ok, prevIndex: m.list.Index()}
 		if m.fullSrc != nil { // esc, f again: reuse the pages already fetched

@@ -84,3 +84,22 @@ func TestThemeColourOverride(t *testing.T) {
 		t.Fatal("accent override not rendered")
 	}
 }
+
+// TestThemedHelpAndBorder checks a non-default theme reaches the help bar and
+// the media panel border, which bubbles/terminal defaults would leave grey.
+func TestThemedHelpAndBorder(t *testing.T) {
+	cfg := utils.GetConfig()
+	cfg.Theme = utils.ThemeConfig{Name: utils.ThemeGruvbox}
+	t.Cleanup(utils.SetConfig(cfg))
+	h := newHarness(t, 120, 40)
+	h.Emit(testSongEvent())
+	h.Key("P")
+	assertGolden(t, "theme_gruvbox_panel_120x40.ansi", h.rawView())
+	raw := h.rawView()
+	if strings.Contains(raw, "38;2;98;98;98") {
+		t.Fatal("help bar still uses bubbles default grey")
+	}
+	if !strings.Contains(raw, "38;2;146;131;116") { // gruvbox muted #928374
+		t.Fatal("muted colour missing (help/border)")
+	}
+}

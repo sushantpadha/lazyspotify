@@ -5,7 +5,10 @@ package theme
 
 import (
 	"image/color"
+	"sync"
 
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/textinput"
 	"charm.land/lipgloss/v2"
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 )
@@ -13,6 +16,7 @@ import (
 // Theme is a set of named colours. Each field's config key is given beside it.
 type Theme struct {
 	Name      string
+	Themed    bool        // false for the untouched default: bubbles keep their own styles
 	Muted     color.Color // muted: hints, descriptions, pager, panel borders
 	Text      color.Color // text: normal text
 	Bright    color.Color // bright: emphasised text (pressed button icon, screws)
@@ -29,10 +33,7 @@ type Theme struct {
 }
 
 // Keys lists the config keys accepted under theme.colors, in field order.
-var Keys = []string{
-	"muted", "text", "bright", "accent", "accent_dim", "title", "tape",
-	"ok", "error", "link", "reel", "label_bg", "visualizer",
-}
+var Keys = utils.ThemeColorKeys
 
 func (t *Theme) slot(key string) *color.Color {
 	switch key {
@@ -144,16 +145,65 @@ func Builtin(name string) Theme {
 // values while loading; unknown keys are skipped here.
 func FromConfig(tc utils.ThemeConfig) Theme {
 	t := Builtin(tc.Name)
+	t.Themed = t.Name != utils.ThemeDefault
 	for key, hex := range tc.Colors {
 		if slot := t.slot(key); slot != nil {
 			*slot = lipgloss.Color(hex)
+			t.Themed = true
 		}
 	}
 	return t
 }
 
-// Current is the theme of the loaded config. It is rebuilt on every call so
-// tests that swap the config with utils.SetConfig see the new theme.
+var (
+	cacheMu  sync.Mutex
+	cacheGen uint64
+	cached   *Theme
+)
+
+// Current is the theme of the loaded config. It is cached and rebuilt only
+// when utils.SetConfig swaps the config (the test seam).
 func Current() Theme {
-	return FromConfig(utils.GetConfig().Theme)
+	gen := utils.ConfigGeneration()
+	cacheMu.Lock()
+	defer cacheMu.Unlock()
+	if cached == nil || cacheGen != gen {
+		t := FromConfig(utils.GetConfig().Theme)
+		cached, cacheGen = &t, gen
+	}
+	return *cached
+}
+
+// StyleInput themes a text input's prompt, text, placeholder and cursor.
+// It does nothing for the untouched default theme.
+func (t Theme) StyleInput(in *textinput.Model) {
+	if !t.Themed {
+		return
+	}
+	s := in.Styles()
+	for _, st := range []*textinput.StyleState{&s.Focused, &s.Blurred} {
+		st.Prompt = st.Prompt.Foreground(t.Muted)
+		st.Text = st.Text.Foreground(t.Text)
+		st.Placeholder = st.Placeholder.Foreground(t.Muted)
+		st.Suggestion = st.Suggestion.Foreground(t.Muted)
+	}
+	s.Cursor.Color = t.Accent
+	in.SetStyles(s)
+}
+
+// StyleHelp themes the help bar: keys in muted, descriptions in text.
+// It does nothing for the untouched default theme.
+func (t Theme) StyleHelp(h *help.Model) {
+	if !t.Themed {
+		return
+	}
+	s := h.Styles
+	s.ShortKey = s.ShortKey.Foreground(t.Muted)
+	s.ShortDesc = s.ShortDesc.Foreground(t.Text)
+	s.ShortSeparator = s.ShortSeparator.Foreground(t.Muted)
+	s.FullKey = s.FullKey.Foreground(t.Muted)
+	s.FullDesc = s.FullDesc.Foreground(t.Text)
+	s.FullSeparator = s.FullSeparator.Foreground(t.Muted)
+	s.Ellipsis = s.Ellipsis.Foreground(t.Muted)
+	h.Styles = s
 }
