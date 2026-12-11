@@ -1,6 +1,6 @@
 # 07 Queue `a` + `Q` overlay
 
-Status: ready-for-agent
+Status: resolved
 Branch: t/c07-queue
 Blocked by: 01, 02
 
