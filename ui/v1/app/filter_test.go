@@ -147,3 +147,24 @@ func TestHarnessIsolatesNowPlayingAndHooks(t *testing.T) {
 	}
 	_ = h
 }
+
+// Lane C feature keys (a, L, +, Q) must type into the list filter, not fire.
+func TestFilterTypingDoesNotTriggerFeatureKeys(t *testing.T) {
+	h := newHarness(t, 120, 40)
+	h.Emit(testSongEvent())
+	h.Key("P")
+	h.Key("tab") // Tracks
+	h.daemon.Reset()
+	h.Key("f")
+	for _, k := range []string{"a", "L", "+", "Q"} {
+		h.Key(k)
+	}
+	for _, path := range []string{"/player/add_to_queue", "/library/liked", "/library/playlists"} {
+		if reqs := queueReqs(h, path); len(reqs) != 0 {
+			t.Fatalf("%s fired while typing in filter: %+v", path, reqs)
+		}
+	}
+	if h.m.overlay != nil {
+		t.Fatalf("overlay opened while typing in filter")
+	}
+}
