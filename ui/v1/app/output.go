@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"charm.land/bubbles/v2/key"
@@ -38,6 +39,9 @@ type outputSetMsg struct {
 	err    error
 }
 
+// outputGoneMsg says the saved device is no longer listed.
+type outputGoneMsg struct{ device string }
+
 func defaultOutputList() ([]string, error) {
 	return output.List(output.Exec, librespot.ResolveAudioBackend(utils.GetConfig()))
 }
@@ -54,14 +58,18 @@ func (f *outputFeature) load() {
 	f.current = dev
 }
 
+func (f *outputFeature) lister() func() ([]string, error) {
+	if f.list == nil {
+		return defaultOutputList
+	}
+	return f.list
+}
+
 func (f *outputFeature) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	if m.mediaCenter.IsOpen() || !key.Matches(msg, m.keys.Output) {
 		return nil, false
 	}
-	list := f.list
-	if list == nil {
-		list = defaultOutputList
-	}
+	list := f.lister()
 	return func() tea.Msg {
 		d, err := list()
 		return outputListedMsg{devices: d, err: err}
@@ -71,6 +79,9 @@ func (f *outputFeature) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 func (f *outputFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case outputListedMsg:
+		if m.overlay != nil { // the list took a moment; don't cover another overlay
+			return nil, true
+		}
 		if msg.err != nil {
 			logger.Log.Warn().Err(msg.err).Msg("listing outputs failed")
 			m.showNotice("Can't list outputs")
@@ -89,13 +100,31 @@ func (f *outputFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Overlay != outputOverlayID {
 			return nil, false
 		}
-		dev := msg.Row.ID
+		dev, prev := msg.Row.ID, f.current
 		m.closeOverlay()
 		return func() tea.Msg {
 			ctx, cancel := context.WithTimeout(context.Background(), outputTimeout)
 			defer cancel()
-			return outputSetMsg{device: dev, err: m.player.SetOutput(ctx, dev)}
+			err := m.player.SetOutput(ctx, dev)
+			if err != nil {
+				// The daemon may have closed the old device before failing to
+				// open the new one; put it back, best effort.
+				rctx, rcancel := context.WithTimeout(context.Background(), outputTimeout)
+				defer rcancel()
+				if rerr := m.player.SetOutput(rctx, prev); rerr != nil {
+					logger.Log.Warn().Err(rerr).Str("device", prev).Msg("restoring previous output failed")
+				}
+			}
+			return outputSetMsg{device: dev, err: err}
 		}, true
+	case outputGoneMsg:
+		if f.current == msg.device {
+			f.current = ""
+			if err := output.Save(""); err != nil {
+				logger.Log.Warn().Err(err).Msg("clearing saved output failed")
+			}
+		}
+		return nil, true
 	case outputSetMsg:
 		if msg.err != nil {
 			m.showNotice("Failed to set output: " + msg.err.Error())
@@ -111,14 +140,24 @@ func (f *outputFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// ready re-applies a saved non-default device; errors are only logged.
+// ready re-applies a saved non-default device if it is still listed, else
+// forgets it. Errors are only logged.
 func (f *outputFeature) ready(m *Model) tea.Cmd {
 	f.load()
-	dev := f.current
+	dev, list := f.current, f.lister()
 	if dev == "" {
 		return nil
 	}
 	return func() tea.Msg {
+		devices, err := list()
+		if err != nil {
+			logger.Log.Warn().Err(err).Str("device", dev).Msg("listing outputs failed; not re-applying the saved output")
+			return nil
+		}
+		if !slices.Contains(devices, dev) {
+			logger.Log.Warn().Str("device", dev).Msg("saved output is no longer listed; using the default")
+			return outputGoneMsg{device: dev}
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), outputTimeout)
 		defer cancel()
 		if err := m.player.SetOutput(ctx, dev); err != nil {

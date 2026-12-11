@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 )
 
@@ -95,5 +96,38 @@ func TestPlaylistNonTrackShowsNotice(t *testing.T) {
 	}
 	if v := h.View(); !strings.Contains(v, "Select a track to add") {
 		t.Fatalf("no notice:\n%s", v)
+	}
+}
+
+// Rows show as soon as the list arrives; the marks fill in as lookups answer.
+func TestPlaylistRowsShowBeforeMarks(t *testing.T) {
+	h := playlistHarness(t)
+	_, cmd := h.m.Update(tea.KeyPressMsg{Code: '+', Text: "+"})
+	msg := cmd() // the playlist list
+	_, lookups := h.m.Update(msg)
+	v := h.View()
+	if !strings.Contains(v, "Party Mix") || strings.Contains(v, "✓") {
+		t.Fatalf("want rows without marks yet:\n%s", v)
+	}
+	h.run(lookups)
+	if v := h.View(); !strings.Contains(v, "✓ Party Mix") {
+		t.Fatalf("mark did not arrive:\n%s", v)
+	}
+}
+
+func TestPlaylistUncheckedRowAsksBeforeAdding(t *testing.T) {
+	h := playlistHarness(t)
+	h.daemon.SetStatus("/library/playlists/contains", 500)
+	h.Key("+")
+	h.Key("enter")
+	if v := h.View(); !strings.Contains(v, "Couldn't check Road Trip, add anyway? y/n") {
+		t.Fatalf("no confirm:\n%s", v)
+	}
+	if n := len(h.daemon.PlaylistTracks(plMine)); n != 0 {
+		t.Fatalf("added before confirm: %d", n)
+	}
+	h.Key("y")
+	if got := h.daemon.PlaylistTracks(plMine); !slices.Equal(got, []string{"spotify:track:test"}) {
+		t.Fatalf("playlist tracks = %v", got)
 	}
 }

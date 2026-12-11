@@ -7,6 +7,7 @@ import (
 
 	"github.com/dubeyKartikay/lazyspotify/internal/testkit/fakedaemon"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/overlay"
 )
 
 func queueReqs(h *harness, path string) []fakedaemon.Request {
@@ -25,6 +26,7 @@ func qt(uri, name, provider string) models.QueueTrack {
 
 func TestQueueAddTrackRow(t *testing.T) {
 	h := newHarness(t, 120, 40)
+	h.Emit(testSongEvent())
 	clk := useFakeClock(t, h)
 	h.Key("P")
 	h.Key("tab") // Tracks
@@ -41,6 +43,7 @@ func TestQueueAddTrackRow(t *testing.T) {
 
 func TestQueueAddAlbumEnqueuesInOrder(t *testing.T) {
 	h := newHarness(t, 120, 40)
+	h.Emit(testSongEvent())
 	h.Key("P")
 	h.Key("tab")
 	h.Key("tab") // Albums
@@ -61,6 +64,7 @@ func TestQueueAddAlbumEnqueuesInOrder(t *testing.T) {
 
 func TestQueueAddPlaylistCapsAt100(t *testing.T) {
 	h := newHarness(t, 120, 40)
+	h.Emit(testSongEvent())
 	var tracks []models.ResolvedTrack
 	for i := range 130 {
 		tracks = append(tracks, models.ResolvedTrack{URI: fmt.Sprintf("spotify:track:p%03d", i), Name: "x"})
@@ -79,6 +83,7 @@ func TestQueueAddPlaylistCapsAt100(t *testing.T) {
 
 func TestQueueAddPartialFailure(t *testing.T) {
 	h := newHarness(t, 120, 40)
+	h.Emit(testSongEvent())
 	h.daemon.SetResolvedTracks([]models.ResolvedTrack{{URI: "spotify:track:a"}, {URI: "spotify:track:b"}})
 	h.Key("P")
 	h.daemon.SetStatus("/player/add_to_queue", 500)
@@ -86,11 +91,10 @@ func TestQueueAddPartialFailure(t *testing.T) {
 	if v := h.View(); !strings.Contains(v, "Couldn't queue") {
 		t.Fatalf("no failure notice:\n%s", v)
 	}
-	// The client retries a 500, but must not move on to the second track.
-	for _, r := range queueReqs(h, "/player/add_to_queue") {
-		if r.Body["uri"] != "spotify:track:a" {
-			t.Fatalf("kept going after a failure: %+v", r.Body)
-		}
+	// A 500 is not retried, and must not move on to the second track.
+	reqs := queueReqs(h, "/player/add_to_queue")
+	if len(reqs) != 1 || reqs[0].Body["uri"] != "spotify:track:a" {
+		t.Fatalf("requests after a failure: %+v", reqs)
 	}
 	// Direct check of the partial wording.
 	h.Send(queueAddedMsg{name: "X", queued: 1, total: 2, batch: true})
@@ -258,5 +262,69 @@ func TestQueueLoadFailureShowsNotice(t *testing.T) {
 	}
 	if v := h.View(); !strings.Contains(v, "Couldn't load the queue") {
 		t.Fatalf("no notice:\n%s", v)
+	}
+}
+
+func TestQueueAddNothingPlaying(t *testing.T) {
+	h := newHarness(t, 120, 40)
+	h.Key("P")
+	h.Key("tab") // Tracks
+	h.Key("a")
+	if v := h.View(); !strings.Contains(v, "Play something first") {
+		t.Fatalf("no notice:\n%s", v)
+	}
+	if n := len(queueReqs(h, "/player/add_to_queue")); n != 0 {
+		t.Fatalf("sent %d add_to_queue requests", n)
+	}
+}
+
+func TestQueueAddDaemonNoContext(t *testing.T) {
+	h := newHarness(t, 120, 40)
+	h.Emit(testSongEvent())
+	h.Key("P")
+	h.Key("tab")
+	h.daemon.SetStatus("/player/add_to_queue", 400)
+	h.Key("a")
+	if v := h.View(); !strings.Contains(v, "Play something first") {
+		t.Fatalf("no notice:\n%s", v)
+	}
+}
+
+// Two enters (or x) before the first answer must send one request: with the
+// same track queued twice, a second remove would take out both copies.
+func TestQueueOverlayIgnoresActionsInFlight(t *testing.T) {
+	h := newHarness(t, 100, 30)
+	h.daemon.SetQueue([]models.QueueTrack{
+		qt("spotify:track:q1", "Queued One", "queue"),
+		qt("spotify:track:q1", "Queued One", "queue"),
+	})
+	h.Key("Q")
+	h.daemon.Reset()
+	row, _ := h.m.overlay.Selected()
+	rm := overlay.RemoveMsg{Overlay: queueOverlayID, Row: row}
+	_, c1 := h.m.Update(rm)
+	_, c2 := h.m.Update(rm)
+	_, c3 := h.m.Update(overlay.SelectMsg{Overlay: queueOverlayID, Row: row})
+	h.run(c1)
+	h.run(c2)
+	h.run(c3)
+	if n := len(queueReqs(h, "/player/queue/remove")) + len(queueReqs(h, "/player/skip_to")); n != 1 {
+		t.Fatalf("sent %d actions, want 1: %+v", n, h.daemon.Requests())
+	}
+	// once answered, the next action goes through
+	h.Key("x")
+	if n := len(queueReqs(h, "/player/queue/remove")); n != 2 {
+		t.Fatalf("remove after the answer: %d requests", n)
+	}
+}
+
+func TestQueueStaleActionShowsNotice(t *testing.T) {
+	h := newHarness(t, 100, 30)
+	h.daemon.SetQueue([]models.QueueTrack{qt("spotify:track:q1", "Queued One", "queue")})
+	h.Key("Q")
+	h.daemon.SetStatus("/player/queue/remove", 409)
+	h.Key("x")
+	if v := h.View(); !strings.Contains(v, queueStaleText) {
+		t.Fatalf("no stale notice:\n%s", v)
 	}
 }

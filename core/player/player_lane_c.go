@@ -6,19 +6,35 @@ package player
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/dubeyKartikay/lazyspotify/librespot"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 )
 
-// post runs a client call that returns an HTTP status and turns >= 400 into an error.
+// StatusError is a POST the daemon answered with status >= 400. Check it with errors.As.
+type StatusError struct {
+	Action string
+	Code   int
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("failed to %s: daemon returned status %d", e.Action, e.Code)
+}
+
+// post runs a client call that returns an HTTP status and turns >= 400 into a
+// *StatusError. 204 means the daemon has no session: librespot.ErrNoSession.
 func (p *Player) post(action string, call func(*librespot.LibrespotApiClient) int) error {
 	l, err := p.requireLibrespot()
 	if err != nil {
 		return err
 	}
-	if res := call(l.Client); res >= 400 {
-		return fmt.Errorf("failed to %s: daemon returned status %d", action, res)
+	res := call(l.Client)
+	if res == http.StatusNoContent {
+		return librespot.ErrNoSession
+	}
+	if res >= 400 {
+		return &StatusError{Action: action, Code: res}
 	}
 	return nil
 }

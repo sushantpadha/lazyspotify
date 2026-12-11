@@ -249,3 +249,20 @@ func TestPlaylistsClient(t *testing.T) {
 		t.Fatalf("playlist tracks = %v", got)
 	}
 }
+
+func TestLaneCPostsAreNotRetriedOn5xx(t *testing.T) {
+	c, d := newFakeClient(t)
+	d.SetStatus("/player/output", http.StatusInternalServerError)
+	if code := c.SetOutput(context.Background(), "sink.a"); code != http.StatusInternalServerError {
+		t.Fatalf("SetOutput = %d, want 500", code)
+	}
+	onlyRequest(t, d, "POST", "/player/output")
+
+	// the existing transport calls keep retrying 5xx
+	d.Reset()
+	d.SetStatus("/player/next", http.StatusInternalServerError)
+	c.Next(context.Background())
+	if n := len(d.Requests()); n < 2 {
+		t.Fatalf("Next sent %d requests, want retries", n)
+	}
+}
