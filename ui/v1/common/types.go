@@ -80,6 +80,7 @@ type SongInfo struct {
 	Title    string
 	Artist   string
 	Album    string
+	Liked    bool // in Liked Songs; shows a heart
 	Position int
 	Duration int
 }
