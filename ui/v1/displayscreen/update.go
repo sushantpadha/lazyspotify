@@ -16,7 +16,11 @@ func (m *Model) SetDisplayFromSong(song common.SongInfo) {
 		return
 	}
 	separator := " • "
-	m.display = m.styles.primary.Render(song.Title) +
+	title := m.styles.primary.Render(song.Title)
+	if song.Liked {
+		title += m.styles.primary.Render(" ♥")
+	}
+	m.display = title +
 		m.styles.accent.Render(separator) +
 		m.styles.muted.Render(song.Artist) +
 		m.styles.accent.Render(separator) +
