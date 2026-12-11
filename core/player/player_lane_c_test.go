@@ -2,6 +2,7 @@ package player
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"testing"
 
@@ -44,5 +45,22 @@ func TestLaneCWrappersTurnBadStatusIntoError(t *testing.T) {
 	}
 	if err := (*Player)(nil).SetOutput(ctx, ""); err == nil {
 		t.Fatal("nil player: error = nil")
+	}
+}
+
+func TestPostErrors(t *testing.T) {
+	d := fakedaemon.New(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	p := NewWithLibrespot(librespot.Connect(ctx, d.URL()))
+
+	d.SetStatus("/player/skip_to", http.StatusConflict)
+	var se *StatusError
+	if err := p.SkipTo(ctx, 0, "spotify:track:a"); !errors.As(err, &se) || se.Code != http.StatusConflict {
+		t.Fatalf("409: err = %v, want StatusError{409}", err)
+	}
+	d.SetStatus("/player/skip_to", http.StatusNoContent)
+	if err := p.SkipTo(ctx, 0, "spotify:track:a"); !errors.Is(err, librespot.ErrNoSession) {
+		t.Fatalf("204: err = %v, want ErrNoSession", err)
 	}
 }

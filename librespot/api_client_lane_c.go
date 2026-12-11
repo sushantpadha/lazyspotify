@@ -41,7 +41,9 @@ func (l *LibrespotApiClient) postJSON(ctx context.Context, path string, body any
 	if err != nil {
 		return http.StatusInternalServerError
 	}
-	return l.doPostStatus(ctx, path, raw)
+	// A 5xx may follow a half-done action (a failed device reopen, a partial
+	// add), so only transport errors are retried.
+	return l.doPost(ctx, path, raw, false)
 }
 
 func getJSON[T any](l *LibrespotApiClient, ctx context.Context, path string, query url.Values) (*T, error) {

@@ -47,7 +47,7 @@ func TestOutputPickerSelectPersistsAndRestartReapplies(t *testing.T) {
 		t.Fatalf("no current mark:\n%s", v)
 	}
 
-	h2 := newHarnessIn(t, dir, 100, 30)
+	h2 := newHarnessWith(t, dir, 100, 30, func(h *harness) { stubOutputs(h, "sink.a", "sink.b") })
 	if got := h2.daemon.Output(); got != "sink.a" {
 		t.Fatalf("not re-applied on restart: %q", got)
 	}
@@ -64,5 +64,63 @@ func TestOutputSelectDefaultSendsEmpty(t *testing.T) {
 	}
 	if d, _ := output.Load(); d != "" || h.daemon.Output() != "" {
 		t.Fatal("default not selected")
+	}
+}
+
+func TestOutputFailedSwitchRestoresPreviousAndDoesNotSave(t *testing.T) {
+	h := newHarness(t, 100, 30)
+	stubOutputs(h, "sink.a", "sink.b")
+	h.Key("o")
+	h.Key("down")
+	h.Key("enter") // sink.a works
+	h.Key("o")
+	h.Key("down")
+	h.Key("down")
+	h.daemon.Reset()
+	h.daemon.SetStatus("/player/output", 500)
+	h.Key("enter") // sink.b fails
+	reqs := queueReqs(h, "/player/output")
+	if len(reqs) != 2 || reqs[0].Body["device"] != "sink.b" || reqs[1].Body["device"] != "sink.a" {
+		t.Fatalf("output requests = %+v, want sink.b then back to sink.a", reqs)
+	}
+	if d, _ := output.Load(); d != "sink.a" {
+		t.Fatalf("saved %q, want sink.a", d)
+	}
+	if v := h.View(); !strings.Contains(v, "Failed to set output") {
+		t.Fatalf("no failure notice:\n%s", v)
+	}
+}
+
+func TestOutputSavedDeviceGoneIsClearedOnReady(t *testing.T) {
+	dir := t.TempDir()
+	h := newHarnessIn(t, dir, 100, 30)
+	stubOutputs(h, "sink.a")
+	h.Key("o")
+	h.Key("down")
+	h.Key("enter")
+	if d, _ := output.Load(); d != "sink.a" {
+		t.Fatalf("saved %q", d)
+	}
+
+	h2 := newHarnessWith(t, dir, 100, 30, func(h *harness) { stubOutputs(h, "sink.b") })
+	for _, r := range h2.startup {
+		if r.Path == "/player/output" {
+			t.Fatalf("re-applied an unlisted device: %+v", r)
+		}
+	}
+	if d, _ := output.Load(); d != "" {
+		t.Fatalf("saved device %q not cleared", d)
+	}
+}
+
+func TestOutputListResultDroppedOverAnotherOverlay(t *testing.T) {
+	h := newHarness(t, 100, 30)
+	h.Key("Q")
+	if !h.m.overlayOpen(queueOverlayID) {
+		t.Fatal("queue overlay not open")
+	}
+	h.Send(outputListedMsg{devices: []string{"sink.a"}})
+	if !h.m.overlayOpen(queueOverlayID) {
+		t.Fatal("output picker replaced the queue overlay")
 	}
 }

@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
+	"github.com/dubeyKartikay/lazyspotify/core/player"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/overlay"
@@ -22,12 +24,16 @@ const (
 	queueAddCap     = 100 // tracks an album or playlist `a` enqueues
 	queueAddTimeout = 60 * time.Second
 	queueStaleText  = "Queue changed, try again"
+	// queueNothingPlaying is shown when `a` has no playing context to queue into.
+	queueNothingPlaying = "Play something first"
+	queueActionTimeout  = 10 * time.Second
 )
 
 type queueFeature struct {
 	noFeature
 	seq        int    // latest GET /player/queue request; older answers are dropped
 	adding     bool   // an album or playlist is being enqueued
+	acting     bool   // an enter (skip_to) or x (remove) is in flight; further ones are ignored
 	contextURI string // playing context, from the last metadata event
 	album      string
 }
@@ -37,6 +43,7 @@ type queueAddedMsg struct {
 	name          string
 	queued, total int
 	batch         bool // an album or playlist (adding was set)
+	noContext     bool // the daemon answered 400: nothing is playing
 }
 
 // queueListMsg is a GET /player/queue answer; open says it should open the overlay.
@@ -70,6 +77,10 @@ func (f *queueFeature) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		}
 		t, ok := m.target()
 		if !ok {
+			return nil, true
+		}
+		if m.songInfo.URI == "" {
+			m.showNotice(queueNothingPlaying)
 			return nil, true
 		}
 		return f.add(m, t), true
@@ -109,6 +120,8 @@ func queueAdded(m *Model, name string, uris []string, batch bool) queueAddedMsg 
 	}
 	for _, uri := range uris {
 		if err := m.player.AddToQueue(context.Background(), uri); err != nil {
+			var se *player.StatusError
+			out.noContext = errors.As(err, &se) && se.Code == http.StatusBadRequest
 			break
 		}
 		out.queued++
@@ -180,6 +193,8 @@ func (f *queueFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 	case queueAddedMsg:
 		f.adding = f.adding && !msg.batch
 		switch {
+		case msg.queued == 0 && msg.noContext:
+			m.showNotice(queueNothingPlaying)
 		case msg.queued == 0:
 			m.showNotice("Couldn't queue " + msg.name)
 		case msg.queued < msg.total:
@@ -197,9 +212,10 @@ func (f *queueFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 		f.listed(m, msg)
 		return nil, true
 	case queueActionMsg:
+		f.acting = false
 		if msg.err != nil {
-			// player.post words errors as "... daemon returned status N".
-			if strings.Contains(msg.err.Error(), "status 409") {
+			var se *player.StatusError
+			if errors.As(msg.err, &se) && se.Code == http.StatusConflict {
 				m.showNotice(queueStaleText)
 			} else {
 				m.showNotice("Couldn't " + msg.what)
@@ -213,8 +229,12 @@ func (f *queueFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Overlay != queueOverlayID {
 			return nil, false
 		}
+		if f.acting {
+			return nil, true
+		}
 		r := msg.Row.Data.(queueRow)
-		return queueAction("skip to that track", func() error { return m.player.SkipTo(context.Background(), r.Index, r.URI) }), true
+		f.acting = true
+		return queueAction("skip to that track", func(ctx context.Context) error { return m.player.SkipTo(ctx, r.Index, r.URI) }), true
 	case overlay.RemoveMsg:
 		if msg.Overlay != queueOverlayID {
 			return nil, false
@@ -223,13 +243,21 @@ func (f *queueFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 		if r.Provider != models.QueueProviderQueue {
 			return nil, true // context rows are not removable
 		}
-		return queueAction("remove that track", func() error { return m.player.RemoveFromQueue(context.Background(), r.Index, r.URI) }), true
+		if f.acting {
+			return nil, true
+		}
+		f.acting = true
+		return queueAction("remove that track", func(ctx context.Context) error { return m.player.RemoveFromQueue(ctx, r.Index, r.URI) }), true
 	}
 	return nil, false
 }
 
-func queueAction(what string, call func() error) tea.Cmd {
-	return func() tea.Msg { return queueActionMsg{what: what, err: call()} }
+func queueAction(what string, call func(context.Context) error) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), queueActionTimeout)
+		defer cancel()
+		return queueActionMsg{what: what, err: call(ctx)}
+	}
 }
 
 // listed shows an answer to GET /player/queue: it opens the overlay or
