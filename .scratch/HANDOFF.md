@@ -26,27 +26,74 @@ The per-lane flow is in `.scratch/ROADMAP.md` ("Per-lane flow"). In short:
 
 Do not use the Agent tool's `isolation: worktree`: it branches from `origin/main`, which lacks local work.
 
-## State (2026-12-11, session 2: user away, orchestrator decides)
+## State (2026-12-11, session 3: cloud session, user's local Claude Code out of usage)
 
-User asked for lanes C and D to be finished autonomously, decisions logged in
-`.scratch/DECISIONS.md` (ranked by doubt) and raised when they return.
+Session 3 ran in a cloud container via Claude Duet, with no access to `../go-librespot`, the built
+daemon, or a Spotify login. Everything below was done there and is on branch
+`cloud/finish-lanes-c-d` on GitHub (main is untouched on origin; fast-forward locally after review).
 
 | Lane | State |
 |---|---|
-| A, B | done, merged to local `main` |
-| C Playback & library | building on `lane/playback-library`; spec + tickets in `.scratch/playback-library/` |
-| D UX | building on `lane/ux`; spec + tickets in `.scratch/ux/` |
+| A, B, C | done, merged to `main` |
+| D UX | **merged to `main`** (D01-D05 + review fixes + D06 themes). Needs hand test. |
 | E | backlog |
 
-Ticket status lives in each ticket's `Status:` line. Daemon ticket C01 is on branch
-`lazyspotify-queue` in `../go-librespot` (unpushed). Plan: C02 plumbing first, then C03-C07 in
-parallel; D01/D02/D05 first, then D03/D04; D06 themes after lane C lands on `main`.
+Done in session 3:
+1. Merged `main` into `lane/ux` (conflicts in `app_config_test.go`, `app/model.go`, `app/update.go`,
+   `common/keys.go`, resolved keeping both lanes: two config tests, both field sets, lyrics +
+   features in the message chain and on player events, all keys in help).
+2. **Cross-lane bug fixed** (`366f07c`): lane C feature keys (`a`, `L`, `+`, `Q`) fired while typing
+   in lane D's list filter (`f`), e.g. typing "a" queued the selected track. `textInputFocused()`
+   now includes `mediaCenter.TypingActive()`. Test: `TestFilterTypingDoesNotTriggerFeatureKeys`.
+3. Merged `lane/ux` into `main` (`18add86`).
+4. D06 themes built on `t/d06-themes` by a subagent, merged (`7700c45`). See
+   `.scratch/ux/issues/06-themes.md` Comments for colour keys and judgment calls.
+5. `make build`, `go vet ./...`, `go test -race ./...` green on `main` after each merge.
+
+## Next steps (local session, in order)
+
+1. **Get the cloud work**: `git fetch origin && git checkout main && git merge --ff-only origin/cloud/finish-lanes-c-d`.
+   If local `main` has commits not on origin (it should not; origin/main was `0fe1f6e`), merge instead
+   and rerun the tests.
+2. **Daemon review fixes** (skip_to race, output restore, add_to_queue 400) on branch
+   `lazyspotify-queue` in `../go-librespot`: check `git log` there, finish if needed, then `make daemon`.
+3. **Pin bump**: `packaging/release-manifest.yaml` still pins daemon `d54890c`, which lacks the queue
+   endpoints. Push the daemon branch (user's call) and bump the pin, or note it for lane E.
+4. **Review D06**: `/code-review medium` on `0fe1f6e..main -- ui/v1/theme core/utils ui/v1` (themes were
+   not reviewed; the D01-D05 review already happened in session 2). One fix round.
+5. **Playtest**: user runs `make run` with the checklist below. Fix reports (check
+   `~/.config/lazyspotify/lazyspotify.log` and `daemon.log` first).
+6. **Present**: short summary for the user from `.scratch/DECISIONS.md` (top section first), then
+   update ROADMAP (C, D → done, delete their backlog sections) and add lessons to `CLAUDE.md`.
+
+## Try-by-hand checklist (for the user)
+
+Panel closed (player view):
+- `r` cycles repeat off → ⟳ → ⟳1; `L` likes the playing track (♥ appears), again unlikes.
+- `+` opens playlist picker: type to filter, ✓ on playlists that already have it, `enter` adds
+  (asks y/n on a ✓ row). `o` opens output picker; choice survives restart.
+- `Q` shows queue: "Next up (queued)" then "Next from …"; `enter` jumps, `x` removes a queued item.
+- `y` toggles lyrics under the controls; synced lyrics highlight and follow. `v` visualizer.
+- `ctrl+l` redraws.
+Panel open (`P`):
+- `a` on a track/album/playlist queues it ("Queued: …"). `L`/`+` act on the selected row.
+- `f` filters the current list; type `a`, `L`, `+`, `Q` and check nothing is queued/liked.
+  `esc` restores, `enter` plays the match.
+- Emoji / CJK track names don't break row widths.
+Config (`~/.config/lazyspotify/config.yml`):
+- `theme: {name: gruvbox}` and `mono`; `theme.colors.accent: "#ff0000"`; a bad name falls back to
+  default and logs a warning.
+- `hooks.on_track_change: ["notify-send", "{title}", "{artist}"]` fires on track change;
+  `$XDG_RUNTIME_DIR/lazyspotify/now-playing.json` updates.
+- `lyrics.enabled: false` hides lyrics.
 
 ## Known gaps carried forward
 
 - Resume: if the paused load fails, the pending seek stays until the next metadata event (`ponytail:` comment in `core/session`).
 - Daemon can take ~30 s to connect when a Spotify access point times out. Candidate for lane E (better startup feedback).
 - `v` (visualizer) only works with the media panel closed, like the other transport keys.
+- Themes: Bubbles' own help bar and list chrome stay grey in every theme (theming them would change `default`).
+- Existing goldens strip ANSI; colour regressions are only caught by `ui/v1/app/testdata/theme_*.ansi.golden`.
 
 ## Dev setup (already done on this machine)
 
@@ -56,18 +103,6 @@ Architecture explainer for the user: https://claude.ai/artifact/8N8hjJMZWVuuE1bX
 
 ## Opening prompt for the next session
 
-> Read `.scratch/HANDOFF.md`, `CLAUDE.md` and `.scratch/ROADMAP.md`. Continue as orchestrator with lane C:
-> re-ask grill round 1 from the handoff.
-
-## Stop point (usage limit, 2026-12-11)
-
-- Lane C: built, reviewed, fixed, **merged into local `main`** (tests green with -race).
-- Lane D (`lane/ux`, worktree `.claude/worktrees/lane-ux`): tickets 01-05 + review fixes done and
-  green, **not yet merged**. `git merge main` into lane/ux conflicts in `core/utils/app_config_test.go`,
-  `ui/v1/app/model.go`, `ui/v1/app/update.go`, `ui/v1/common/keys.go` (both lanes added fields,
-  keys, config). Merge was aborted; redo it, keep both sides, run `make build && go test -race ./...`,
-  then merge lane/ux into main.
-- D06 themes not started (ticket `.scratch/ux/issues/06-themes.md`), runs after lane D lands.
-- Daemon review fixes (skip_to race, output restore, add_to_queue 400) were running on branch
-  `lazyspotify-queue` in `../go-librespot`; check `git log` there, then `make daemon`.
-- Then: update ROADMAP status, lessons into CLAUDE.md, give the user the try-by-hand list.
+> Read `.scratch/HANDOFF.md`, `CLAUDE.md`, `.scratch/ROADMAP.md` and `.scratch/DECISIONS.md`.
+> Continue as orchestrator from "Next steps (local session)": pull the cloud branch, finish the
+> daemon fixes, review D06, then walk me through the try-by-hand checklist.

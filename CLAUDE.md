@@ -51,6 +51,11 @@ orchestration state and the next step; keep it current at the end of each sessio
 
 - Parallel tickets that touch the same hot files: tell the later finisher to `git merge lane/<slug>` in its worktree before its final commit, so it resolves its own conflicts.
 - Reviews at `medium` find real bugs every lane (lane B: 10). Budget one fix round per lane.
+- After merging two lanes, test their keys against each other's text inputs. Lane C's `a`/`L`/`+`/`Q`
+  fired inside lane D's `f` filter because `textInputFocused()` only knew about search. Any new text
+  input must be reported by `mediaCenter.TypingActive()` / `textInputFocused()`.
+- View goldens strip ANSI, so they miss colour changes. Use the `theme_*.ansi.golden` files for colour.
+- `core/utils` config loads before the logger: report config problems via `utils.ConfigWarnings()`.
 
 - Ticket worktrees are created by the orchestrator with `git worktree add -b t/<...> .claude/worktrees/<...> lane/<slug>` and handed to subagents by path. The Agent tool's own `isolation: worktree` branches from `origin/main`, which lacks lane work.
 
