@@ -97,3 +97,18 @@ func (d *DaemonManager) forceKill() {
 		d.daemonProcess.cancel()
 	}
 }
+
+// StderrTail returns the daemon's last TailLines stderr lines.
+func (d *DaemonManager) StderrTail() []string {
+	if d.daemonProcess.stderr == nil {
+		return nil
+	}
+	return d.daemonProcess.stderr.lines(TailLines)
+}
+
+// Retry restarts the daemon on the user's request and gives it a fresh
+// automatic-restart budget.
+func (d *DaemonManager) Retry() error {
+	d.restartCount = 0
+	return d.RestartDaemon()
+}

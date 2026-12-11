@@ -28,6 +28,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 	"github.com/dubeyKartikay/lazyspotify/spotify"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/startup"
 )
 
 type Model struct {
@@ -56,7 +57,8 @@ type Model struct {
 	overlay            *overlay.Model // open overlay, nil when closed; see overlay.go
 	features           []feature      // lane C features; see features.go
 	now                func() time.Time
-	noticeUntil        time.Time // when the current notice ends; see notice.go
+	noticeUntil        time.Time      // when the current notice ends; see notice.go
+	startup            startup.Status // daemon wait and crash screen; see crash.go
 }
 
 type mediaLoadedMsg struct {
@@ -80,14 +82,16 @@ type playTrackOkMsg struct {
 	panelKind common.ListKind
 }
 type startupCompleteMsg struct{}
-type playerReadyMsg struct{}
+type playerReadyMsg struct{ gen int }
 
 type playerReadyErrMsg struct {
 	err error
+	gen int
 }
 
 type daemonRestartErrMsg struct {
-	err error
+	err   error
+	lines []string // the daemon's last stderr lines
 }
 
 type playerEventMsg struct {
@@ -247,12 +251,13 @@ func (m *Model) waitForPlayerReady() tea.Cmd {
 	if m.player == nil {
 		return nil
 	}
+	gen := m.startup.Gen()
 	return func() tea.Msg {
 		err := m.player.WaitTillReady()
 		if err != nil {
-			return playerReadyErrMsg{err: err}
+			return playerReadyErrMsg{err: err, gen: gen}
 		}
-		return playerReadyMsg{}
+		return playerReadyMsg{gen: gen}
 	}
 }
 
@@ -280,7 +285,7 @@ func (m *Model) waitForDaemonRestartFailure() tea.Cmd {
 	return func() tea.Msg {
 		err := m.player.WaitForDaemonFailure()
 		if err != nil {
-			return daemonRestartErrMsg{err: err}
+			return daemonRestartErrMsg{err: err, lines: m.player.DaemonStderr()}
 		}
 		return nil
 	}
