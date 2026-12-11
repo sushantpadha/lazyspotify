@@ -11,6 +11,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/core/utils"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/medialist"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 type styles struct {
@@ -74,26 +75,26 @@ func defaultStyles() styles {
 		panel:    lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()),
 		panelNav: lipgloss.NewStyle(),
 		panelNavActive: lipgloss.NewStyle().
-			Foreground(lipgloss.BrightCyan).
+			Foreground(theme.Current().Accent).
 			Bold(true),
 		panelNavMuted: lipgloss.NewStyle().
-			Foreground(lipgloss.BrightBlack),
+			Foreground(theme.Current().Muted),
 		searchLine:   lipgloss.NewStyle(),
-		searchPrompt: lipgloss.NewStyle().Foreground(lipgloss.BrightBlack),
-		searchValue:  lipgloss.NewStyle().Foreground(lipgloss.White),
+		searchPrompt: lipgloss.NewStyle().Foreground(theme.Current().Muted),
+		searchValue:  lipgloss.NewStyle().Foreground(theme.Current().Text),
 		infoStrip: lipgloss.NewStyle().
 			BorderStyle(lipgloss.NormalBorder()).
 			BorderTop(true).
 			BorderLeft(false).
 			BorderRight(false).
 			BorderBottom(false).
-			BorderForeground(lipgloss.BrightBlack).
+			BorderForeground(theme.Current().Muted).
 			Padding(0, 1),
 		infoLabel: lipgloss.NewStyle().
-			Foreground(lipgloss.BrightBlack).
+			Foreground(theme.Current().Muted).
 			Bold(true),
 		infoValue: lipgloss.NewStyle().
-			Foreground(lipgloss.White),
+			Foreground(theme.Current().Text),
 	}
 }
 

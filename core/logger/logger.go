@@ -18,6 +18,9 @@ func init() {
 	if invalidLevel != "" {
 		Log.Error().Str("configured_level", invalidLevel).Str("fallback_level", zerolog.ErrorLevel.String()).Msg("invalid app log level")
 	}
+	for _, w := range utils.ConfigWarnings() {
+		Log.Warn().Msg(w)
+	}
 	Log.Debug().Msg("logger initialized")
 	Log.Debug().Msgf("config directory: %s", utils.SafeGetConfigDir())
 }

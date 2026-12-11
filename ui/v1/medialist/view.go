@@ -2,6 +2,7 @@ package medialist
 
 import (
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 func (m Model) View() string {
@@ -13,7 +14,7 @@ func (m Model) View() string {
 		listHeight--
 	}
 	if m.pager.TotalPages > 1 && filterLine == "" {
-		footer = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack).Render(m.pager.View())
+		footer = lipgloss.NewStyle().Foreground(theme.Current().Muted).Render(m.pager.View())
 	}
 	if listHeight < 1 {
 		listHeight = 1

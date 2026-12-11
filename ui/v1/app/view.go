@@ -5,14 +5,15 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 func (m *Model) View() tea.View {
-	helpStyle := lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
+	helpStyle := lipgloss.NewStyle().Foreground(theme.Current().Muted)
 	if m.fatalErr != nil {
-		title := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.BrightRed).Render("Error")
+		title := lipgloss.NewStyle().Bold(true).Foreground(theme.Current().Error).Render("Error")
 		message := lipgloss.NewStyle().MarginTop(1).Align(lipgloss.Center).Render(fmt.Sprintf("%v", m.fatalErr))
-		hint := lipgloss.NewStyle().MarginTop(1).Foreground(lipgloss.BrightBlack).Render("Exiting...")
+		hint := lipgloss.NewStyle().MarginTop(1).Foreground(theme.Current().Muted).Render("Exiting...")
 		content := lipgloss.JoinVertical(lipgloss.Center, title, message, hint)
 		view := lipgloss.NewStyle().Width(m.width).Height(m.height).Align(lipgloss.Center, lipgloss.Center).Render(content)
 		return tea.NewView(view)
@@ -71,7 +72,7 @@ func (m *Model) smallViewportView(mediaCenterView, helpLine string) string {
 	message := lipgloss.JoinVertical(
 		lipgloss.Center,
 		"terminal size too small",
-		lipgloss.NewStyle().Foreground(lipgloss.BrightBlack).Render(
+		lipgloss.NewStyle().Foreground(theme.Current().Muted).Render(
 			fmt.Sprintf("need at least %dx%d", requiredWidth, requiredHeight),
 		),
 	)

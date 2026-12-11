@@ -10,6 +10,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/dubeyKartikay/lazyspotify/core/textutil"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 // maxFullLoad is the largest list the filter fetches in full before filtering.
@@ -208,7 +209,7 @@ func (m Model) filterView() string {
 		return ""
 	}
 	avail := max(1, m.width-4-1) // the list width less the leading space
-	dim := lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
+	dim := lipgloss.NewStyle().Foreground(theme.Current().Muted)
 	suffix := ""
 	if m.filter.loading {
 		suffix = loadingSuffix

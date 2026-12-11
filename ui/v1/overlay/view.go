@@ -5,6 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/theme"
 )
 
 const (
@@ -12,22 +13,29 @@ const (
 	minInnerWidth = 24
 )
 
-var (
-	borderStyle = lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Cyan).Padding(0, 1)
-	titleStyle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.BrightYellow)
-	headerStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.BrightCyan)
-	cursorStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.BrightCyan)
-	dimStyle    = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
-)
+// Styles are built per render so they follow the current theme.
+func borderStyle() lipgloss.Style {
+	return lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()).BorderForeground(theme.Current().AccentDim).Padding(0, 1)
+}
+func titleStyle() lipgloss.Style {
+	return lipgloss.NewStyle().Bold(true).Foreground(theme.Current().Title)
+}
+func headerStyle() lipgloss.Style {
+	return lipgloss.NewStyle().Bold(true).Foreground(theme.Current().Accent)
+}
+func cursorStyle() lipgloss.Style {
+	return lipgloss.NewStyle().Bold(true).Foreground(theme.Current().Accent)
+}
+func dimStyle() lipgloss.Style { return lipgloss.NewStyle().Foreground(theme.Current().Muted) }
 
 // View renders the box for a terminal of maxW x maxH cells; place it with a
 // centred layer. Long lists scroll to keep the cursor in view.
 func (m *Model) View(maxW, maxH int) string {
 	inner := max(minInnerWidth, min(maxInnerWidth, maxW-6))
 
-	head := []string{titleStyle.Render(m.cfg.Title)}
+	head := []string{titleStyle().Render(m.cfg.Title)}
 	if m.cfg.Filter {
-		head = append(head, dimStyle.Render("Filter: ")+m.filter+"▏")
+		head = append(head, dimStyle().Render("Filter: ")+m.filter+"▏")
 	}
 	head = append(head, "")
 
@@ -36,7 +44,7 @@ func (m *Model) View(maxW, maxH int) string {
 	case m.asking != nil:
 		foot = []string{"", m.asking.prompt + " y/n"}
 	case m.cfg.Hint != "":
-		foot = []string{"", dimStyle.Render(m.cfg.Hint)}
+		foot = []string{"", dimStyle().Render(m.cfg.Hint)}
 	}
 
 	body, cursorLine := m.bodyLines()
@@ -50,7 +58,7 @@ func (m *Model) View(maxW, maxH int) string {
 	for i, l := range lines {
 		lines[i] = ansi.Truncate(l, inner, "…")
 	}
-	return borderStyle.Width(inner + 4).Render(strings.Join(lines, "\n"))
+	return borderStyle().Width(inner + 4).Render(strings.Join(lines, "\n"))
 }
 
 // bodyLines renders sections and rows, and reports which line holds the cursor.
@@ -62,7 +70,7 @@ func (m *Model) bodyLines() (lines []string, cursorLine int) {
 			continue
 		}
 		if s.Header != "" {
-			lines = append(lines, headerStyle.Render(s.Header))
+			lines = append(lines, headerStyle().Render(s.Header))
 		}
 		for _, r := range rows {
 			prefix, mark := "  ", "  "
@@ -73,7 +81,7 @@ func (m *Model) bodyLines() (lines []string, cursorLine int) {
 			if idx == m.cursor {
 				cursorLine = len(lines)
 				prefix = "> "
-				label = cursorStyle.Render(label)
+				label = cursorStyle().Render(label)
 			}
 			lines = append(lines, prefix+mark+label)
 			idx++
@@ -84,7 +92,7 @@ func (m *Model) bodyLines() (lines []string, cursorLine int) {
 		if m.filter != "" {
 			text = "No matches"
 		}
-		lines = []string{dimStyle.Render(text)}
+		lines = []string{dimStyle().Render(text)}
 	}
 	return lines, cursorLine
 }
