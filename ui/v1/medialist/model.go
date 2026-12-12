@@ -39,6 +39,7 @@ type Model struct {
 	request    common.MediaRequest
 	filter     filterState
 	fullSrc    []common.Entity // every page, once a filter has fetched them
+	wide       bool            // see SetWide
 }
 
 // styleList gives l the current theme: the item delegate and the list chrome.

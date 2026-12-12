@@ -36,6 +36,7 @@ orchestration state and the next step; keep it current at the end of each sessio
 | `,` | settings overlay | F |
 | `t` | pin playlist as full-screen target | F |
 | `P` | cycle panel closed → side → full | F (was toggle) |
+| `tab` / `shift+tab` | full screen with a pin: switch column / cycle library tabs | F |
 | `c` / `e` | create / rename playlist | G |
 | `x` | remove song from playlist | G |
 | `J` / `K` | move song down / up | G |

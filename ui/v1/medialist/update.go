@@ -2,6 +2,7 @@ package medialist
 
 import (
 	"fmt"
+	"strings"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -44,7 +45,7 @@ func (m *Model) setEntities(entities []common.Entity) tea.Cmd {
 	bubbleItems := make([]list.Item, 0, len(entities))
 	for _, entity := range entities {
 		if entity.Name != "" {
-			bubbleItems = append(bubbleItems, listItem{entity: entity})
+			bubbleItems = append(bubbleItems, listItem{entity: entity, wide: m.wide})
 		}
 	}
 	return m.list.SetItems(bubbleItems)
@@ -134,6 +135,7 @@ func (m *Model) SetStatus(message string) tea.Cmd {
 
 type listItem struct {
 	entity common.Entity
+	wide   bool // full screen: add duration and date added to the description
 }
 
 func (i listItem) Title() string {
@@ -141,7 +143,37 @@ func (i listItem) Title() string {
 }
 
 func (i listItem) Description() string {
-	return i.entity.Desc
+	if !i.wide {
+		return i.entity.Desc
+	}
+	parts := []string{}
+	if i.entity.Desc != "" {
+		parts = append(parts, i.entity.Desc)
+	}
+	if d := i.entity.DurationMs; d > 0 {
+		parts = append(parts, fmt.Sprintf("%d:%02d", d/60000, d/1000%60))
+	}
+	if i.entity.Added != "" {
+		parts = append(parts, "added "+i.entity.Added)
+	}
+	return strings.Join(parts, " • ")
+}
+
+// SetWide switches the rows between the side-panel and the full-screen
+// description. It is cheap when nothing changes.
+func (m *Model) SetWide(on bool) {
+	if m.wide == on {
+		return
+	}
+	m.wide = on
+	items := m.list.Items()
+	for i, it := range items {
+		if li, ok := it.(listItem); ok {
+			li.wide = on
+			items[i] = li
+		}
+	}
+	m.list.SetItems(items)
 }
 
 func (i listItem) FilterValue() string {

@@ -10,6 +10,10 @@ type Entity struct {
 	// ContextURI/ContextName: the album/playlist a Recent row replays in.
 	ContextURI  string
 	ContextName string
+	// DurationMs and Added ("2006-01-02") are shown as extra columns in the
+	// full-screen view when known; zero/empty means unknown.
+	DurationMs int
+	Added      string
 }
 
 func NewEntity(name, desc, uri, img string) Entity {
