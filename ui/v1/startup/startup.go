@@ -72,10 +72,17 @@ func (s *Status) View(w, h int) string {
 		if s.err != nil {
 			rows = append(rows, "", fmt.Sprint(s.err))
 		}
-		if len(s.lines) > 0 {
-			rows = append(rows, "", muted.Render(strings.Join(s.lines, "\n")))
+		tail := []string{"", crashHint, "", muted.Render("r restart · q quit")}
+		// Keep the newest stderr lines that fit; the rest of the screen is fixed.
+		room := h - strings.Count(strings.Join(append(append([]string{}, rows...), tail...), "\n"), "\n") - 2
+		lines := s.lines
+		if room < len(lines) {
+			lines = lines[len(lines)-max(room, 0):]
 		}
-		rows = append(rows, "", crashHint, "", muted.Render("r restart · q quit"))
+		if len(lines) > 0 {
+			rows = append(rows, "", muted.Render(strings.Join(lines, "\n")))
+		}
+		rows = append(rows, tail...)
 	} else {
 		rows = append(rows, fmt.Sprintf("Connecting to Spotify… %ds", int(s.elapsed.Seconds())))
 		if s.elapsed >= HintAfter {

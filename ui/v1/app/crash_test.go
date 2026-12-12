@@ -77,3 +77,17 @@ func TestStaleReadinessIgnoredAfterRestart(t *testing.T) {
 		t.Fatalf("stale readiness error is fatal: %v", h.m.fatalErr)
 	}
 }
+
+func TestCrashFitsSmallTerminal(t *testing.T) {
+	h := newHarness(t, 80, 24)
+	h.Send(crashMsg())
+	v := h.View()
+	for _, want := range []string{"The Spotify daemon stopped", "daemon log line 20", "lazyspotify doctor", "r restart · q quit"} {
+		if !strings.Contains(v, want) {
+			t.Fatalf("80x24 crash view missing %q:\n%s", want, v)
+		}
+	}
+	if n := strings.Count(v, "\n") + 1; n > 24 {
+		t.Fatalf("crash view is %d rows, want <= 24", n)
+	}
+}
