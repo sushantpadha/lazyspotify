@@ -14,6 +14,7 @@ import (
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	_, cmd := m.update(msg)
+	m.saveWorkspace()
 	return m, tea.Batch(cmd, m.visualizer.SetPlaying(m.playing))
 }
 
@@ -47,6 +48,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	if m.mediaCenter.IsOpen() {
+		if cmd, handled := m.handlePanelTransport(msg, centerCmd, typing); handled {
+			return m, cmd
+		}
 		return m, centerCmd
 	}
 

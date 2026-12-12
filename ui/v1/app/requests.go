@@ -240,7 +240,9 @@ func adaptSpotifySavedTracks(page *spotify.SavedTrackPage) []common.Entity {
 				desc = track.Album.Name
 			}
 		}
-		return common.NewEntity(track.Name, desc, string(track.URI), imageURL(track.Album.Images))
+		e := common.NewEntity(track.Name, desc, string(track.URI), imageURL(track.Album.Images))
+		e.DurationMs, e.Added = int(track.Duration), dateOnly(savedTrack.AddedAt)
+		return e
 	})
 }
 
@@ -275,7 +277,9 @@ func adaptSpotifyTracks(tracks []spotify.FullTrack) []common.Entity {
 				desc = track.Album.Name
 			}
 		}
-		return common.NewEntity(track.Name, desc, string(track.URI), imageURL(track.Album.Images))
+		e := common.NewEntity(track.Name, desc, string(track.URI), imageURL(track.Album.Images))
+		e.DurationMs = int(track.Duration)
+		return e
 	})
 }
 
@@ -289,8 +293,18 @@ func adaptResolvedPlaylistTracks(tracks []models.ResolvedTrack) []common.Entity 
 				desc = track.AlbumName
 			}
 		}
-		return common.NewEntity(track.Name, desc, track.URI, track.Img)
+		e := common.NewEntity(track.Name, desc, track.URI, track.Img)
+		e.DurationMs, e.Added = track.DurationMs, dateOnly(track.Metadata["added_at"])
+		return e
 	})
+}
+
+// dateOnly is the yyyy-mm-dd part of an RFC 3339 timestamp, "" when it is not one.
+func dateOnly(ts string) string {
+	if len(ts) < 10 || ts[4] != '-' || ts[7] != '-' {
+		return ""
+	}
+	return ts[:10]
 }
 
 func adaptSpotifyArtistAlbums(albums []spotify.SimpleAlbum) []common.Entity {
