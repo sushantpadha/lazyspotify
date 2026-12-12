@@ -140,4 +140,9 @@ func (m *Model) IsZenMode() bool {
 }
 
 // Restyle re-applies the current theme after a live theme change.
-func (m *Model) Restyle() { m.mediaPanel.Restyle() }
+func (m *Model) Restyle() {
+	m.mediaPanel.Restyle()
+	m.player.Restyle()
+	m.displayScreen.Restyle()
+	m.pinned.Restyle()
+}

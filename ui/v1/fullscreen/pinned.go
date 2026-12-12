@@ -36,3 +36,6 @@ func (p *Pinned) View(w, h int) string {
 	p.list.SetSize(w, h-1)
 	return p.list.View()
 }
+
+// Restyle re-applies the current theme to the list.
+func (p *Pinned) Restyle() { p.list.Restyle() }

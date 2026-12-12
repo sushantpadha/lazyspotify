@@ -63,7 +63,17 @@ func styleList(l *list.Model) {
 }
 
 // Restyle re-applies the current theme after a live theme change.
-func (m *Model) Restyle() { styleList(&m.list) }
+func (m *Model) Restyle() {
+	styleList(&m.list)
+	if m.filter.on { // an open filter's input is rebuilt too, keeping text and focus
+		in := newFilterInput()
+		in.SetValue(m.filter.input.Value())
+		if m.filter.focused {
+			in.Focus()
+		}
+		m.filter.input = in
+	}
+}
 
 func NewModel(kind common.ListKind) Model {
 	listModel := list.New(nil, list.NewDefaultDelegate(), 0, 0)

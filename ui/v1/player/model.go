@@ -54,6 +54,13 @@ func NewModel() Model {
 	}
 }
 
+// Restyle re-applies the current theme after a live theme change.
+func (m *Model) Restyle() {
+	for i := range m.controls {
+		m.controls[i].style = lipgloss.NewStyle().Foreground(theme.Current().Accent)
+	}
+}
+
 func newButtons() []button {
 	specs := []buttonSpec{
 		{kind: PreviousButton, icon: "|<"},
