@@ -731,7 +731,7 @@ func TestLoadConfigLyrics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "lrclib" {
+	if cfg.Lyrics.Enabled || cfg.Lyrics.Provider != "lrclib" {
 		t.Fatalf("lyrics defaults = %+v", cfg.Lyrics)
 	}
 	writeTestConfig(t, "lyrics:\n  enabled: false\n  provider: other\n")
@@ -869,5 +869,20 @@ func TestUnquotedHexColourWarns(t *testing.T) {
 	warns := strings.Join(ConfigWarnings(), "\n")
 	if !strings.Contains(warns, "theme.colors.accent: quote hex colours") {
 		t.Fatalf("warnings = %q, want quote hint for accent", warns)
+	}
+}
+
+func TestNormalizeUIConfig(t *testing.T) {
+	ConfigWarnings()
+	out := normalizeUIConfig(UIConfig{Cassette: " Minimal ", PanelWidth: "huge"})
+	if out.Cassette != CassetteMinimal || out.PanelWidth != PanelMedium {
+		t.Fatalf("out = %+v", out)
+	}
+	warns := strings.Join(ConfigWarnings(), "\n")
+	if !strings.Contains(warns, `ui.panel_width "huge"`) || strings.Contains(warns, "ui.cassette") {
+		t.Fatalf("warnings = %q", warns)
+	}
+	if out := normalizeUIConfig(UIConfig{}); out != DefaultConfig().UI {
+		t.Fatalf("empty -> %+v", out)
 	}
 }

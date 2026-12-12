@@ -31,6 +31,7 @@ type Model struct {
 	style    lipgloss.Style
 	cassette cassette
 	controls []button
+	title    string
 }
 
 type button struct {
@@ -50,6 +51,13 @@ func NewModel() Model {
 		style:    lipgloss.NewStyle(),
 		cassette: newCassette(),
 		controls: newButtons(),
+	}
+}
+
+// Restyle re-applies the current theme after a live theme change.
+func (m *Model) Restyle() {
+	for i := range m.controls {
+		m.controls[i].style = lipgloss.NewStyle().Foreground(theme.Current().Accent)
 	}
 }
 

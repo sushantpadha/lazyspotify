@@ -24,18 +24,22 @@ type styles struct {
 }
 
 func NewModel() Model {
-	return Model{
-		display: idleDisplay,
-		styles: styles{
-			panel: lipgloss.NewStyle().
-				BorderStyle(lipgloss.RoundedBorder()).
-				BorderForeground(theme.Current().AccentDim).
-				Foreground(theme.Current().Text),
-			primary: lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true),
-			accent:  lipgloss.NewStyle().Foreground(theme.Current().Accent),
-			muted:   lipgloss.NewStyle().Foreground(theme.Current().Text),
-			marquee: lipgloss.NewStyle().Foreground(theme.Current().Accent).Bold(true),
-		},
+	return Model{display: idleDisplay, styles: newStyles()}
+}
+
+// Restyle re-applies the current theme after a live theme change.
+func (m *Model) Restyle() { m.styles = newStyles() }
+
+func newStyles() styles {
+	return styles{
+		panel: lipgloss.NewStyle().
+			BorderStyle(lipgloss.RoundedBorder()).
+			BorderForeground(theme.Current().AccentDim).
+			Foreground(theme.Current().Text),
+		primary: lipgloss.NewStyle().Foreground(theme.Current().Title).Bold(true),
+		accent:  lipgloss.NewStyle().Foreground(theme.Current().Accent),
+		muted:   lipgloss.NewStyle().Foreground(theme.Current().Text),
+		marquee: lipgloss.NewStyle().Foreground(theme.Current().Accent).Bold(true),
 	}
 }
 

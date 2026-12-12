@@ -8,8 +8,6 @@ import (
 )
 
 func (m *Model) View(zenMode bool) string {
-	cassetteView := m.cassette.View()
-	cassetteW, cassetteH := lipgloss.Width(cassetteView), lipgloss.Height(cassetteView)
 	var buttonsView string
 
 	for i := range m.controls {
@@ -20,6 +18,11 @@ func (m *Model) View(zenMode bool) string {
 		buttonsView = lipgloss.JoinHorizontal(lipgloss.Left, buttonsView, " ", m.controls[i].View())
 	}
 
+	cassetteView := m.cassette.View()
+	if minimalCassette() {
+		cassetteView = m.cassette.minimalView(m.title, lipgloss.Width(buttonsView))
+	}
+	cassetteW, cassetteH := lipgloss.Width(cassetteView), lipgloss.Height(cassetteView)
 	playerW := max(lipgloss.Width(buttonsView), cassetteW) + 2
 	playerH := cassetteH + lipgloss.Height(buttonsView)
 	playerShellView := m.style.Render(playerShell(playerW, playerH))

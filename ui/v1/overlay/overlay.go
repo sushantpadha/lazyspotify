@@ -24,12 +24,16 @@ type Row struct {
 	ID    string // identifies the row to the feature, e.g. a URI
 	Label string
 	Mark  string // "", MarkContains or MarkCurrent
+	Note  string // dim line under the box while the cursor is on this row
 	Data  any    // feature payload, handed back untouched in the msgs
 }
 
 // Section is a group of rows under a header. An empty Header shows no header line.
+// A Divider header is drawn dim, as a separator between blocks. Headers are
+// never rows: the cursor skips them.
 type Section struct {
-	Header string
+	Header  string
+	Divider bool
 	Rows   []Row
 }
 
@@ -116,6 +120,9 @@ func (m *Model) Selected() (Row, bool) {
 // Ask shows prompt as a y/n line. y emits ConfirmMsg{Yes: true}, n or esc
 // ConfirmMsg{Yes: false}; every other key is ignored until then.
 func (m *Model) Ask(prompt string, row Row) { m.asking = &ask{prompt, row} }
+
+// Asking reports whether a y/n question is waiting for an answer.
+func (m *Model) Asking() bool { return m.asking != nil }
 
 func (m *Model) Filter() string { return m.filter }
 

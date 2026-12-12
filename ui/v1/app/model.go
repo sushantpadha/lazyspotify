@@ -18,6 +18,7 @@ import (
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/overlay"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/visualizer"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/workspace"
 
 	"github.com/dubeyKartikay/lazyspotify/core/history"
 	"github.com/dubeyKartikay/lazyspotify/core/hooks"
@@ -56,7 +57,8 @@ type Model struct {
 	overlay            *overlay.Model // open overlay, nil when closed; see overlay.go
 	features           []feature      // lane C features; see features.go
 	now                func() time.Time
-	noticeUntil        time.Time // when the current notice ends; see notice.go
+	noticeUntil        time.Time       // when the current notice ends; see notice.go
+	wsSaved            workspace.Saved // last panel state written; see workspace.go
 }
 
 type mediaLoadedMsg struct {
@@ -118,6 +120,7 @@ type fatalErrMsg struct {
 type fatalQuitMsg struct{}
 
 func NewModel() *Model {
+	migrateSettings()
 	keys := common.NewAppKeyMap()
 	model := &Model{
 		authModel:   uiauth.NewModel(),
@@ -148,6 +151,7 @@ func NewModel() *Model {
 		common.GetRecentTracks:    model.handleGetRecent,
 		common.GetRecentContexts:  model.handleGetRecent,
 	}
+	model.restoreWorkspace()
 	return model
 }
 

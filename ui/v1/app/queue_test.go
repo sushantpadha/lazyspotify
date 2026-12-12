@@ -144,7 +144,7 @@ func TestQueueOverlayShowsAddedTracksGolden(t *testing.T) {
 		t.Fatalf("queue = %+v", q)
 	}
 	v := h.View()
-	assertOrder(t, v, "Next up", "saved01", "saved01", "Next from Some Album", "Context One", "Context Two")
+	assertOrder(t, v, "Queued", "+ spotify:track:saved01", "+ spotify:track:saved01", "Up next from Some Album", "Context One", "Context Two")
 	assertGolden(t, "queue_overlay", v)
 	h.Key("Q")
 	if h.m.overlay != nil {
@@ -168,7 +168,7 @@ func TestQueueOverlayContextFallbackName(t *testing.T) {
 	h := newHarness(t, 100, 30)
 	h.daemon.SetQueue([]models.QueueTrack{qt("spotify:track:c1", "Context One", "context")})
 	h.Key("Q")
-	if v := h.View(); !strings.Contains(v, "Next from context") || strings.Contains(v, "Next up") {
+	if v := h.View(); !strings.Contains(v, "Up next from context") || strings.Contains(v, "Queued") {
 		t.Fatalf("view:\n%s", v)
 	}
 }
@@ -326,5 +326,33 @@ func TestQueueStaleActionShowsNotice(t *testing.T) {
 	h.Key("x")
 	if v := h.View(); !strings.Contains(v, queueStaleText) {
 		t.Fatalf("no stale notice:\n%s", v)
+	}
+}
+
+// The queued block is split from the context block by a divider, but rows
+// below it still carry the daemon's original index (here the queue is
+// interleaved: q1, c1, q2).
+func TestQueueOverlayIndicesSurviveDivider(t *testing.T) {
+	h := newHarness(t, 100, 30)
+	h.daemon.SetQueue([]models.QueueTrack{
+		qt("spotify:track:q1", "Queued One", "queue"),
+		qt("spotify:track:c1", "Context One", "context"),
+		qt("spotify:track:q2", "Queued Two", "queue"),
+	})
+	h.Key("Q")
+	v := h.View()
+	assertOrder(t, v, "Queued", "+ Queued One", "+ Queued Two", "Up next from context", "Context One")
+	// cursor order is q1, q2, c1: the divider is not a stop
+	h.Key("down")
+	h.daemon.Reset()
+	h.Key("x")
+	if reqs := queueReqs(h, "/player/queue/remove"); len(reqs) != 1 || reqs[0].Body["index"] != float64(2) || reqs[0].Body["uri"] != "spotify:track:q2" {
+		t.Fatalf("remove = %+v", reqs)
+	}
+	h.Key("down") // c1, below the divider
+	h.daemon.Reset()
+	h.Key("enter")
+	if reqs := queueReqs(h, "/player/skip_to"); len(reqs) != 1 || reqs[0].Body["index"] != float64(1) || reqs[0].Body["uri"] != "spotify:track:c1" {
+		t.Fatalf("skip_to = %+v", reqs)
 	}
 }

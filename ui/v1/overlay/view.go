@@ -45,6 +45,9 @@ func (m *Model) View(maxW, maxH int) string {
 		foot = []string{"", m.asking.prompt + " y/n"}
 	case m.cfg.Hint != "":
 		foot = []string{"", dimStyle().Render(m.cfg.Hint)}
+		if row, ok := m.Selected(); ok && row.Note != "" {
+			foot = []string{"", dimStyle().Render(row.Note), dimStyle().Render(m.cfg.Hint)}
+		}
 	}
 
 	body, cursorLine := m.bodyLines()
@@ -70,7 +73,11 @@ func (m *Model) bodyLines() (lines []string, cursorLine int) {
 			continue
 		}
 		if s.Header != "" {
-			lines = append(lines, headerStyle().Render(s.Header))
+			style := headerStyle()
+			if s.Divider {
+				style = dimStyle()
+			}
+			lines = append(lines, style.Render(s.Header))
 		}
 		for _, r := range rows {
 			prefix, mark := "  ", "  "

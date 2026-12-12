@@ -92,14 +92,19 @@ func sameEntity(a, b common.Entity) bool { return a.ID == b.ID && a.ContextURI =
 func (m *Model) FilterActive() bool  { return m.filter.on }
 func (m *Model) FilterFocused() bool { return m.filter.focused }
 
+func newFilterInput() textinput.Model {
+	in := textinput.New()
+	in.Prompt = "Filter: "
+	in.Placeholder = "type to filter"
+	in.CharLimit = 120
+	theme.Current().StyleInput(&in)
+	return in
+}
+
 // BeginFilter opens (or refocuses) the filter input.
 func (m *Model) BeginFilter() tea.Cmd {
 	if !m.filter.on {
-		in := textinput.New()
-		in.Prompt = "Filter: "
-		in.Placeholder = "type to filter"
-		in.CharLimit = 120
-		theme.Current().StyleInput(&in)
+		in := newFilterInput()
 		prev, ok := m.SelectedEntity()
 		m.filter = filterState{on: true, input: in, src: m.items, prev: prev, hadPrev: ok, prevIndex: m.list.Index()}
 		if m.fullSrc != nil { // esc, f again: reuse the pages already fetched

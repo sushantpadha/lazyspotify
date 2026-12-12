@@ -39,25 +39,45 @@ type Model struct {
 	request    common.MediaRequest
 	filter     filterState
 	fullSrc    []common.Entity // every page, once a filter has fetched them
+	wide       bool            // see SetWide
 }
 
-func NewModel(kind common.ListKind) Model {
+// styleList gives l the current theme: the item delegate and the list chrome.
+// It starts from a fresh list's styles so a switch back to the default theme
+// leaves nothing behind.
+func styleList(l *list.Model) {
 	delegate := list.NewDefaultDelegate()
 	delegate.Styles.NormalTitle = delegate.Styles.NormalTitle.Foreground(theme.Current().Text).PaddingLeft(1)
 	delegate.Styles.NormalDesc = delegate.Styles.NormalDesc.Foreground(theme.Current().Muted).PaddingLeft(1)
 	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(theme.Current().Accent).Bold(true).BorderLeft(false).PaddingLeft(1)
 	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(theme.Current().AccentDim).BorderLeft(false).PaddingLeft(1)
 	delegate.SetSpacing(1)
+	l.SetDelegate(delegate)
 
-	listModel := list.New(nil, delegate, 0, 0)
-	styles := listModel.Styles
-	if t := theme.Current(); t.Themed {
-		styles.Title = styles.Title.Background(t.AccentDim).Foreground(t.LabelBg)
-	}
+	styles := list.New(nil, delegate, 0, 0).Styles
+	theme.Current().StyleList(&styles)
 	styles.Title = styles.Title.MarginLeft(1)
 	styles.TitleBar = lipgloss.NewStyle().MarginBottom(1)
 	styles.NoItems = styles.NoItems.Foreground(theme.Current().Muted)
-	listModel.Styles = styles
+	l.Styles = styles
+}
+
+// Restyle re-applies the current theme after a live theme change.
+func (m *Model) Restyle() {
+	styleList(&m.list)
+	if m.filter.on { // an open filter's input is rebuilt too, keeping text and focus
+		in := newFilterInput()
+		in.SetValue(m.filter.input.Value())
+		if m.filter.focused {
+			in.Focus()
+		}
+		m.filter.input = in
+	}
+}
+
+func NewModel(kind common.ListKind) Model {
+	listModel := list.New(nil, list.NewDefaultDelegate(), 0, 0)
+	styleList(&listModel)
 	listModel.SetShowHelp(false)
 	listModel.SetShowStatusBar(false)
 	listModel.SetShowFilter(false)

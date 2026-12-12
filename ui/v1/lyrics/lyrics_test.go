@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	core "github.com/dubeyKartikay/lazyspotify/core/lyrics"
+	"github.com/dubeyKartikay/lazyspotify/core/utils"
 )
 
 const bold = "\x1b[1m"
@@ -31,9 +32,18 @@ func synced() core.Result {
 	}}
 }
 
+// setOn flips lyrics.enabled for the test.
+func setOn(t *testing.T, on bool) {
+	t.Helper()
+	cfg := utils.GetConfig()
+	cfg.Lyrics.Enabled = on
+	t.Cleanup(utils.SetConfig(cfg))
+}
+
 func loaded(t *testing.T, res core.Result) *Model {
 	t.Helper()
-	m := &Model{enabled: true, on: true, provider: &fakeProvider{res: res}}
+	setOn(t, true)
+	m := &Model{provider: &fakeProvider{res: res}}
 	m.load(core.Query{URI: "u"}, res)
 	return m
 }
@@ -119,7 +129,7 @@ func TestNoLyricsAndHiding(t *testing.T) {
 	if m.View(20, 2, 0) != "" {
 		t.Fatal("shown with under 3 rows")
 	}
-	m.on = false
+	setOn(t, false)
 	if m.View(20, 5, 0) != "" {
 		t.Fatal("shown while off")
 	}
@@ -127,8 +137,9 @@ func TestNoLyricsAndHiding(t *testing.T) {
 
 func TestStaleResponseIgnored(t *testing.T) {
 	t.Setenv("LAZYSPOTIFY_STATE_DIR", t.TempDir())
+	setOn(t, true)
 	p := &fakeProvider{res: synced()}
-	m := &Model{enabled: true, on: true, provider: p}
+	m := &Model{provider: p}
 	cmdA := m.OnMetadata(core.Query{URI: "a"})
 	cmdB := m.OnMetadata(core.Query{URI: "b"})
 	if cmdA == nil || cmdB == nil {
@@ -146,8 +157,9 @@ func TestStaleResponseIgnored(t *testing.T) {
 
 func TestMetadataFetchRules(t *testing.T) {
 	t.Setenv("LAZYSPOTIFY_STATE_DIR", t.TempDir())
+	setOn(t, true)
 	p := &fakeProvider{err: errors.New("offline")}
-	m := &Model{enabled: true, on: true, provider: p}
+	m := &Model{provider: p}
 	q := core.Query{URI: "a"}
 	cmd := m.OnMetadata(q)
 	if m.OnMetadata(q) != nil {
@@ -160,11 +172,12 @@ func TestMetadataFetchRules(t *testing.T) {
 	if m.OnMetadata(q) == nil {
 		t.Fatal("no retry after a network error")
 	}
-	m.on = false
+	setOn(t, false)
 	if m.OnMetadata(core.Query{URI: "b"}) != nil {
 		t.Fatal("fetched while off")
 	}
-	if m.Toggle() == nil { // switching on fetches for the current track
-		t.Fatal("toggle on did not fetch")
+	setOn(t, true)
+	if m.Refresh() == nil { // switching on fetches for the current track
+		t.Fatal("refresh on did not fetch")
 	}
 }

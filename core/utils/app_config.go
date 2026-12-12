@@ -21,7 +21,7 @@ const (
 		"history:\n  enabled: true\n  max_entries: 500\n" +
 		"session:\n  resume: true\n" +
 		"visualizer:\n  enabled: true\n  fps: 20\n" +
-		"lyrics:\n  enabled: true\n  provider: lrclib\n" +
+		"lyrics:\n  provider: lrclib\n" +
 		"theme:\n  name: default\n"
 
 	minVisualizerFPS = 1
@@ -155,6 +155,7 @@ type AppConfig struct {
 		OnTrackChange []string `mapstructure:"on_track_change"`
 	} `mapstructure:"hooks"`
 	Theme ThemeConfig `mapstructure:"theme"`
+	UI    UIConfig    `mapstructure:"ui"`
 }
 
 func (c AppConfig) SpotifyClientID() string {
@@ -173,6 +174,12 @@ func (c AppConfig) AuthTokenKey() string {
 	}
 	return defaultTokenKey
 }
+
+// DefaultConfig is the built-in config before config.yml is applied.
+func DefaultConfig() AppConfig { return getDefaultAppConfig() }
+
+// ConfigPath is the config.yml path, without creating it.
+func ConfigPath() string { return filepath.Join(getConfigDir(), appConfigFileName) }
 
 func getDefaultAppConfig() AppConfig {
 	cfg := AppConfig{}
@@ -197,9 +204,10 @@ func getDefaultAppConfig() AppConfig {
 	cfg.Session.Resume = true
 	cfg.Visualizer.Enabled = true
 	cfg.Visualizer.FPS = 20
-	cfg.Lyrics.Enabled = true
+	cfg.Lyrics.Enabled = false
 	cfg.Lyrics.Provider = "lrclib"
 	cfg.Theme.Name = ThemeDefault
+	cfg.UI = UIConfig{Cassette: CassetteClassic, PanelWidth: PanelMedium}
 	return cfg
 }
 
@@ -236,6 +244,7 @@ func LoadConfig() (AppConfig, error) {
 	config.Visualizer.FPS = min(max(config.Visualizer.FPS, minVisualizerFPS), maxVisualizerFPS)
 	keepNullThemeColors(v, &config.Theme)
 	config.Theme = normalizeThemeConfig(config.Theme)
+	config.UI = normalizeUIConfig(config.UI)
 	return config, nil
 }
 
@@ -387,4 +396,6 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("lyrics.provider", defaults.Lyrics.Provider)
 	v.SetDefault("hooks.on_track_change", defaults.Hooks.OnTrackChange)
 	v.SetDefault("theme.name", defaults.Theme.Name)
+	v.SetDefault("ui.cassette", defaults.UI.Cassette)
+	v.SetDefault("ui.panel_width", defaults.UI.PanelWidth)
 }

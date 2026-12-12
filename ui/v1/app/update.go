@@ -14,6 +14,7 @@ import (
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	_, cmd := m.update(msg)
+	m.saveWorkspace()
 	return m, tea.Batch(cmd, m.visualizer.SetPlaying(m.playing))
 }
 
@@ -47,6 +48,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	if m.mediaCenter.IsOpen() {
+		if cmd, handled := m.handlePanelTransport(msg, centerCmd, typing); handled {
+			return m, cmd
+		}
 		return m, centerCmd
 	}
 
@@ -224,10 +228,6 @@ func (m *Model) handleTransportInput(msg tea.Msg, centerCmd tea.Cmd) (tea.Cmd, b
 		return tea.Batch(m.incrementVolumeCmd(), centerCmd), true
 	case key.Matches(keyMsg, m.keys.Shuffle):
 		return tea.Batch(m.shuffleCmd(), centerCmd), true
-	case key.Matches(keyMsg, m.keys.Visualizer):
-		return tea.Batch(m.visualizer.Toggle(), centerCmd), true
-	case key.Matches(keyMsg, m.keys.Lyrics):
-		return tea.Batch(m.lyrics.Toggle(), centerCmd), true
 	case key.Matches(keyMsg, m.keys.InfoScrollUp) && m.lyrics.Scroll(-1):
 		return centerCmd, true
 	case key.Matches(keyMsg, m.keys.InfoScrollDown) && m.lyrics.Scroll(1):

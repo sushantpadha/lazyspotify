@@ -10,10 +10,10 @@
              │  Trac╭──────────────────────────────────────────────────────────╮┈┈┈┈x┄│
              │      │ Queue                                                    │      │
              │ Track│                                                          │      │
-             │ Artis│ Next up                                                  │-.    │
-             │      │ >   spotify:track:saved01                                │  \   │
-             │ Track│     spotify:track:saved01                                │  |   │
-             │ Artis│ Next from Some Album                                     │  /   │
+             │ Artis│ Queued                                                   │-.    │
+             │      │ >   + spotify:track:saved01                              │  \   │
+             │ Track│     + spotify:track:saved01                              │  |   │
+             │ Artis│ Up next from Some Album                                  │  /   │
              │      │     Context One — Artist                                 │-'    │
              │ Track│     Context Two — Artist                                 │      │
              │ Artis│                                                          │    x │
@@ -27,4 +27,4 @@
 
 
 
-                            ? toggle help • ctrl+c quit • P toggle panel
+                            ? toggle help • ctrl+c quit • P cycle panel

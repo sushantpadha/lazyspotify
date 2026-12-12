@@ -4,15 +4,20 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/common"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/displayscreen"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/fullscreen"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/mediapanel"
 	"github.com/dubeyKartikay/lazyspotify/ui/v1/player"
+	"github.com/dubeyKartikay/lazyspotify/ui/v1/workspace"
 )
 
 type Model struct {
 	mediaPanel    mediapanel.Model
 	player        player.Model
 	displayScreen displayscreen.Model
-	mediaListOpen bool
+	mode          workspace.Mode // closed, side or full; see workspace.go
+	pinned        fullscreen.Pinned
+	rightFocused  bool // full screen: keys go to the pinned column
+	np            fullscreen.NowPlaying
 	zenMode       bool
 	keys          common.AppKeyMap
 }
@@ -28,18 +33,24 @@ func NewModel(keys common.AppKeyMap) Model {
 
 func (m *Model) SetDisplay(text string) {
 	m.displayScreen.SetDisplay(text)
+	m.np.Notice = text
 }
 
 func (m *Model) ResetDisplay() {
 	m.displayScreen.ResetDisplay()
+	m.player.SetTitle("")
+	m.np = fullscreen.NowPlaying{Playing: m.np.Playing}
 }
 
 func (m *Model) SetDisplayFromSong(song common.SongInfo) {
 	m.displayScreen.SetDisplayFromSong(song)
+	m.player.SetTitle(song.Title)
+	m.np.Title, m.np.Artist, m.np.Notice = song.Title, song.Artist, ""
 }
 
 func (m *Model) UpdatePlayerStatus(status player.Status) {
 	m.player.UpdateStatus(status)
+	m.np.Playing, m.np.Position, m.np.Length = status.Playing, status.Position, status.Duration
 }
 
 func (m *Model) TickPlayer(playing bool) {
@@ -81,7 +92,7 @@ func (m *Model) FilterLoadFailed(request common.MediaRequest) {
 
 // TypingActive is true while a text input in the media panel has the keyboard.
 func (m *Model) TypingActive() bool {
-	return m.mediaListOpen && m.mediaPanel.TypingActive()
+	return m.IsOpen() && m.mediaPanel.TypingActive()
 }
 
 func (m *Model) SetStatus(kind common.ListKind, message string) tea.Cmd {
@@ -92,13 +103,18 @@ func (m *Model) RefreshRecent() tea.Cmd {
 	return m.mediaPanel.RefreshRecent()
 }
 
+// CloseLibrary closes the side panel (playing a track brings the cassette
+// back). Full screen stays: it has its own now-playing bar.
 func (m *Model) CloseLibrary() {
-	m.mediaListOpen = false
+	if m.mode == workspace.Side {
+		m.mode = workspace.Closed
+	}
 	m.mediaPanel.CloseInfo()
 }
 
+// IsOpen is true in side and full screen.
 func (m *Model) IsOpen() bool {
-	return m.mediaListOpen
+	return m.mode != workspace.Closed
 }
 
 func (m *Model) InfoOpen() bool {
@@ -112,9 +128,21 @@ func (m *Model) SearchFocused() bool {
 
 // Selection is the focused list's selected row and its kind; see mediapanel.Selection.
 func (m *Model) Selection() (common.Entity, common.ListKind, bool) {
+	if m.rightActive() {
+		e, ok := m.pinned.Selected()
+		return e, common.Tracks, ok
+	}
 	return m.mediaPanel.Selection()
 }
 
 func (m *Model) IsZenMode() bool {
 	return m.zenMode
+}
+
+// Restyle re-applies the current theme after a live theme change.
+func (m *Model) Restyle() {
+	m.mediaPanel.Restyle()
+	m.player.Restyle()
+	m.displayScreen.Restyle()
+	m.pinned.Restyle()
 }
