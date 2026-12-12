@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
 	"strings"
 	"testing"
@@ -33,11 +34,11 @@ func TestDaemonErrorOutputKeepsBoundedTail(t *testing.T) {
 		_, _ = output.Write([]byte(strings.Repeat("x", 2000)))
 	}
 	_, _ = output.Write([]byte("\nfatal startup failure\n"))
-	if len(output.tail) > 4096 || output.lastLine() != "fatal startup failure" {
+	if len(output.tail) > maxTailBytes || output.lastLine() != "fatal startup failure" {
 		t.Fatal("stderr capture did not preserve the last line in bounded storage")
 	}
 	_, _ = output.Write([]byte(strings.Repeat("y", 10000) + "\nlast line\n"))
-	if len(output.tail) != 4096 || output.lastLine() != "last line" {
+	if len(output.tail) != maxTailBytes || output.lastLine() != "last line" {
 		t.Fatal("large stderr write did not preserve the tail")
 	}
 }
@@ -97,5 +98,19 @@ func TestNewDaemonManagerRejectsEmptyCommand(t *testing.T) {
 	}
 	if manager.daemonProcess.cmd != nil {
 		t.Fatalf("manager.daemonProcess.cmd = %#v, want nil command", manager.daemonProcess.cmd)
+	}
+}
+
+func TestDaemonErrorOutputKeepsLast20Lines(t *testing.T) {
+	output := &daemonErrorOutput{}
+	for i := 1; i <= 30; i++ {
+		fmt.Fprintf(output, "line %d\n\n", i)
+	}
+	got := output.lines(TailLines)
+	if len(got) != 20 || got[0] != "line 11" || got[19] != "line 30" {
+		t.Fatalf("tail = %q, want line 11..line 30", got)
+	}
+	if got := (&daemonErrorOutput{}).lines(TailLines); len(got) != 0 {
+		t.Fatalf("empty tail = %q", got)
 	}
 }

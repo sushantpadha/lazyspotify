@@ -13,6 +13,10 @@ func Run(args []string) {
 		authHandler(args)
 	case "play":
 		playHandler(args)
+	case "doctor":
+		doctorHandler(args)
+	case "cache":
+		cacheHandler(args)
 	case "version":
 		versionHandler(args)
 	default:
@@ -51,5 +55,7 @@ func printUsage() {
 	fmt.Println("Commands:")
 	fmt.Println("  auth    Authenticate with Spotify")
 	fmt.Println("  play    Play a hardcoded Spotify track")
+	fmt.Println("  doctor  Check setup and print fix hints (--no-network)")
+	fmt.Println("  cache   Manage the library cache (cache clear)")
 	fmt.Println("  version Print build metadata")
 }

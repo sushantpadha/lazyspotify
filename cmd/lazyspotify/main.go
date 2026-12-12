@@ -27,6 +27,10 @@ func main() {
 		cli.Run(flag.Args())
 		return
 	}
+	if flag.NArg() > 0 && (flag.Arg(0) == "doctor" || flag.Arg(0) == "cache") {
+		cli.Run(flag.Args())
+		return
+	}
 	if err := utils.ValidateStartupConfig(); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

@@ -20,6 +20,7 @@ type Librespot struct {
 	Ready           chan error
 	AuthCodes       chan *models.DeviceAuth
 	cancelReadiness context.CancelFunc
+	readyDone       chan struct{} // closed when the readiness poll exits
 }
 
 func InitLibrespot(ctx context.Context) (*Librespot, error) {
@@ -55,9 +56,31 @@ func newLibrespot(ctx context.Context, server *LibrespotApiServer) *Librespot {
 		Ready:           make(chan error, 1),
 		AuthCodes:       make(chan *models.DeviceAuth, 1),
 		cancelReadiness: cancel,
+		readyDone:       make(chan struct{}),
 	}
 	go notifyWhenReady(readyCtx, l)
 	return l
+}
+
+// Restart restarts the daemon (if managed) and starts a fresh readiness poll
+// with new Ready and AuthCodes channels.
+func (l *Librespot) Restart(ctx context.Context) error {
+	l.StopReadiness()
+	if l.readyDone != nil {
+		<-l.readyDone
+	}
+	if l.HasDaemon() {
+		if err := l.Daemon.Retry(); err != nil {
+			return err
+		}
+	}
+	readyCtx, cancel := context.WithCancel(ctx)
+	l.cancelReadiness = cancel
+	l.Ready = make(chan error, 1)
+	l.AuthCodes = make(chan *models.DeviceAuth, 1)
+	l.readyDone = make(chan struct{})
+	go notifyWhenReady(readyCtx, l)
+	return nil
 }
 
 // HasDaemon reports whether l manages a daemon process (false for Connect).
@@ -66,6 +89,11 @@ func (l *Librespot) HasDaemon() bool {
 }
 
 func notifyWhenReady(ctx context.Context, l *Librespot) {
+	defer func() {
+		if l.readyDone != nil {
+			close(l.readyDone)
+		}
+	}()
 	defer close(l.AuthCodes)
 	deadline := time.Now().Add(3 * time.Minute)
 	var previous *models.DeviceAuth

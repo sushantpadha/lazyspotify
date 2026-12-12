@@ -7,6 +7,7 @@ import (
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
+	"github.com/dubeyKartikay/lazyspotify/core/cache"
 	"github.com/dubeyKartikay/lazyspotify/core/library"
 	"github.com/dubeyKartikay/lazyspotify/librespot/models"
 )
@@ -128,6 +129,7 @@ func (f *likeFeature) msg(m *Model, msg tea.Msg) (tea.Cmd, bool) {
 			}
 			m.showNotice("Couldn't update Liked Songs")
 		default:
+			_ = cache.Invalidate(cache.SavedTracks)
 			f.set(m, msg.uri, msg.want)
 			if msg.want {
 				m.showNotice("Liked " + msg.title)

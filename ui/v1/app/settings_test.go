@@ -153,7 +153,7 @@ func TestSettingsResetAll(t *testing.T) {
 	if !utils.GetConfig().Lyrics.Enabled {
 		t.Fatal("lyrics not on")
 	}
-	for range 8 {
+	for range 9 {
 		h.Key("down")
 	}
 	h.Key("enter") // reset row asks
@@ -177,6 +177,7 @@ func TestSettingsResetAll(t *testing.T) {
 
 func TestSettingsActionRowHook(t *testing.T) {
 	ran := false
+	settings.ResetActions() // the app adds its own rows (Clear cache) after this test's
 	settings.RegisterAction(settings.Action{ID: "test", Label: "Run test action", Run: func() string { ran = true; return "done" }})
 	t.Cleanup(settings.ResetActions)
 	h := newHarness(t, 120, 40)

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/viper"
@@ -151,6 +152,11 @@ type AppConfig struct {
 		Enabled  bool   `mapstructure:"enabled"`
 		Provider string `mapstructure:"provider"`
 	} `mapstructure:"lyrics"`
+	Cache struct {
+		Enabled bool `mapstructure:"enabled"`
+		// TTL is a Go duration string; CacheTTL() parses it, so a typo warns instead of failing the load.
+		TTL string `mapstructure:"ttl"`
+	} `mapstructure:"cache"`
 	Hooks struct {
 		OnTrackChange []string `mapstructure:"on_track_change"`
 	} `mapstructure:"hooks"`
@@ -173,6 +179,17 @@ func (c AppConfig) AuthTokenKey() string {
 		return key
 	}
 	return defaultTokenKey
+}
+
+const defaultCacheTTL = "6h"
+
+// CacheTTL is cache.ttl, or the default when it is missing, unparsable or not positive.
+func (c AppConfig) CacheTTL() time.Duration {
+	if d, err := time.ParseDuration(strings.TrimSpace(c.Cache.TTL)); err == nil && d > 0 {
+		return d
+	}
+	d, _ := time.ParseDuration(defaultCacheTTL)
+	return d
 }
 
 // DefaultConfig is the built-in config before config.yml is applied.
@@ -204,6 +221,8 @@ func getDefaultAppConfig() AppConfig {
 	cfg.Session.Resume = true
 	cfg.Visualizer.Enabled = true
 	cfg.Visualizer.FPS = 20
+	cfg.Cache.Enabled = true
+	cfg.Cache.TTL = defaultCacheTTL
 	cfg.Lyrics.Enabled = false
 	cfg.Lyrics.Provider = "lrclib"
 	cfg.Theme.Name = ThemeDefault
@@ -240,6 +259,9 @@ func LoadConfig() (AppConfig, error) {
 	)))
 	if err != nil {
 		return AppConfig{}, fmt.Errorf("failed to parse config: %w", err)
+	}
+	if d, err := time.ParseDuration(strings.TrimSpace(config.Cache.TTL)); err != nil || d <= 0 {
+		warnConfig(fmt.Sprintf("invalid config value `cache.ttl: %s`; using %s", config.Cache.TTL, defaultCacheTTL))
 	}
 	config.Visualizer.FPS = min(max(config.Visualizer.FPS, minVisualizerFPS), maxVisualizerFPS)
 	keepNullThemeColors(v, &config.Theme)
@@ -392,6 +414,8 @@ func applyConfigDefaults(v *viper.Viper) {
 	v.SetDefault("session.resume", defaults.Session.Resume)
 	v.SetDefault("visualizer.enabled", defaults.Visualizer.Enabled)
 	v.SetDefault("visualizer.fps", defaults.Visualizer.FPS)
+	v.SetDefault("cache.enabled", defaults.Cache.Enabled)
+	v.SetDefault("cache.ttl", defaults.Cache.TTL)
 	v.SetDefault("lyrics.enabled", defaults.Lyrics.Enabled)
 	v.SetDefault("lyrics.provider", defaults.Lyrics.Provider)
 	v.SetDefault("hooks.on_track_change", defaults.Hooks.OnTrackChange)

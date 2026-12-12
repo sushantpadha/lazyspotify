@@ -95,6 +95,20 @@ func (m *Model) ApplyPagination(info common.PaginationInfo, request common.Media
 	m.list.Title = common.ListTitle(m.kind)
 }
 
+// PageRequest is the request that reloads the page on screen. False before the
+// first load, while loading and while a filter is active.
+func (m *Model) PageRequest() (common.MediaRequest, bool) {
+	page := m.pagination.CurrentPage
+	if m.state != Ready || m.filter.on || page < 1 || page > len(m.pagination.history) {
+		return common.MediaRequest{}, false
+	}
+	r := m.request
+	r.Page = page
+	r.Cursor = m.pagination.history[page-1]
+	r.Refresh = true
+	return r, true
+}
+
 func (m *Model) NextPageRequest() (common.MediaRequest, bool) {
 	if !m.pagination.HasNext || m.pagination.NextCursor == "" {
 		return common.MediaRequest{}, false

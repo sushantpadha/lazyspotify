@@ -24,6 +24,9 @@ func (m *Model) View() tea.View {
 	if m.deviceAuth != nil {
 		return tea.NewView(m.deviceAuthView())
 	}
+	if m.startup.Waiting() || m.startup.Crashed() {
+		return tea.NewView(m.startup.View(m.width, m.height))
+	}
 
 	helpKeys := m.keys.WithMediaPanelOpen(m.mediaCenter.IsOpen()).WithInfoOpen(m.mediaCenter.InfoOpen())
 	helpKeys.Visualizer = m.visualizer.HelpBinding(helpKeys.Visualizer)

@@ -85,6 +85,14 @@ func (m *Model) SetContent(entities []common.Entity, kind common.ListKind, pagin
 	return m.mediaPanel.SetContent(entities, kind, pagination, request)
 }
 
+// RefreshRequest is the page on screen as a reload request; see mediapanel.
+func (m *Model) RefreshRequest() (common.MediaRequest, bool) {
+	if !m.IsOpen() {
+		return common.MediaRequest{}, false
+	}
+	return m.mediaPanel.RefreshRequest()
+}
+
 // FilterLoadFailed ends a filter's full load that hit an error.
 func (m *Model) FilterLoadFailed(request common.MediaRequest) {
 	m.mediaPanel.FilterLoadFailed(request)

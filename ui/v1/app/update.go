@@ -19,6 +19,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if cmd, handled := m.handleCrashInput(msg); handled {
+		return m, cmd
+	}
 	if cmd, handled := m.handleOverlayInput(msg); handled {
 		return m, cmd
 	}
@@ -121,6 +124,7 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		return ticker.DoTickFast(), true
 	case ticker.TickMsg:
 		m.expireNotice()
+		m.startup.Tick(m.clock())
 		m.session.Tick(m.player.Shuffled())
 		return tea.Batch(m.mediaCenter.TickDisplay(), m.playRecorded(m.history.Tick())), true
 	case ticker.TickMsgVolume:
@@ -137,23 +141,29 @@ func (m *Model) handleSystemMessages(msg tea.Msg) (tea.Cmd, bool) {
 		}
 		return tea.Batch(startCmd, m.handleMediaRequest(msg)), true
 	case startupCompleteMsg:
+		m.startup.Begin(m.clock())
 		requestCmd := tea.Cmd(func() tea.Msg {
 			return common.RootMediaRequestForListKind(common.Playlists, "")
 		})
 		return tea.Batch(m.waitForPlayerReady(), m.waitForPlayerEvent(), m.waitForDaemonRestartFailure(), m.waitForDeviceAuth(), requestCmd), true
 	case playerReadyMsg:
+		if msg.gen != m.startup.Gen() {
+			return nil, true
+		}
+		m.startup.Ready()
 		m.deviceAuth = nil
 		m.playerReady = true
 		m.updatePlayerStatus()
 		return tea.Batch(m.resumeSession(), m.featuresReady()), true
 	case playerReadyErrMsg:
+		if msg.gen != m.startup.Gen() {
+			return nil, true
+		}
 		return m.setFatalError(fmt.Errorf("librespot daemon did not become ready: %w", msg.err)), true
 	case daemonRestartErrMsg:
-		err := fmt.Errorf("librespot daemon exited and could not be restarted: %w", msg.err)
-		if !m.playerReady {
-			err = fmt.Errorf("%w; see daemon.log in the config directory for the full output", err)
-		}
-		return m.setFatalError(err), true
+		return m.daemonCrashed(msg), true
+	case daemonRestartedMsg:
+		return m.daemonRestarted(msg), true
 	case playerEventMsg:
 		m.applyPlayerEvent(msg.event)
 		m.session.OnEvent(msg.event)

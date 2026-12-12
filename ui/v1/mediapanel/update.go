@@ -139,6 +139,12 @@ func (m *Model) FilterLoadFailed(req common.MediaRequest) {
 	}
 }
 
+// RefreshRequest is the page the visible list shows, as a request that reloads
+// it in place. False while nothing is shown or a filter is active.
+func (m *Model) RefreshRequest() (common.MediaRequest, bool) {
+	return m.activePanel().activeList().PageRequest()
+}
+
 func (p *panel) activeList() *medialist.Model {
 	return p.lists.Peek()
 }
@@ -224,7 +230,7 @@ func (p *panel) SetContent(entities []common.Entity, kind common.ListKind, pagin
 	}
 	// A Recent refresh of the view on screen keeps the user's place in it.
 	prev, hadPrev := p.activeList().SelectedEntity()
-	keepPlace := hadPrev && p.kind == common.Recent && request.Kind == p.activeList().Request().Kind
+	keepPlace := hadPrev && (request.Refresh || p.kind == common.Recent && request.Kind == p.activeList().Request().Kind)
 	prevIndex := p.activeList().Index()
 	cmd := p.activeList().SetContent(entities, kind)
 	if keepPlace {
