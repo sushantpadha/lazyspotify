@@ -26,26 +26,18 @@ Per-lane flow: `.scratch/ROADMAP.md` ("Per-lane flow"). Ticket worktree recipe a
   `sushantpadha/go-librespot` (remote `fork`). `make daemon` builds it locally. See "User decisions pending".
 - Specs/tickets of finished lanes stay in `.scratch/<lane>/` for reference; all tickets `resolved`.
 
-## Pending work (paused 2026-12-12 by the user)
+## Pending work (2026-12-12 overnight run)
 
-Build status (subagents run on **sonnet**, see memory):
-- Done + merged: settings/01, settings/02 → `lane/settings`; shipping/01, 02, 03 → `lane/shipping`
-  (lane/shipping also contains F01: land lane/settings first); playlists/01 → daemon
-  `lazyspotify-queue` `e11f7d9`, pushed to `fork`.
-- **settings/03 interrupted**: worktree `.claude/worktrees/f03-full-screen`, branch `t/f03-full-screen`,
-  tip is a `wip(f03)` commit of partial work (3 files). Resume: new sonnet agent on that worktree
-  with the same ticket, told to continue from the WIP (squash it in its final commit).
-- Lane worktrees `.claude/worktrees/lane-settings` / `lane-shipping` are checked out for merging.
+- Done: settings/01–03 + review fixes, shipping/01–03 + review fixes, both lanes merged into `main`
+  (`6a0c146`, `156ebbb`), pushed. playlists/01 (daemon) done earlier.
+- User-facing notes and veto list: `.scratch/REVIEW-FOR-USER.md`. Raise it first.
 
 Next:
-1. Finish settings/03, merge into lane/settings.
-2. **Live playlist check (needs the user):** user runs the app (`make run`), then via the daemon on
-   :4040 create `lazyspotify-test`, rename it, remove it. Must pass before playlists/02.
-3. playlists/02 (blocked by settings/03 + live check), worktree off lane/playlists with lane/settings
-   and lane/shipping merged in (needs full screen + `cache.Invalidate`).
-4. Lane reviews (`/code-review` medium) for settings, shipping, playlists; known review items in
-   DECISIONS "Session 5 build notes" (crash view clips < 26 rows; open filter keeps old theme).
-5. shipping/04 fork release last.
+1. **Live playlist check (needs the user running `make run`)**: via daemon :4040 create
+   `lazyspotify-test`, rename, remove. Must pass before playlists/02.
+2. playlists/02: worktree off `main` (has full screen + `cache.Invalidate`), branch `t/g02-editing-keys`,
+   merge into `lane/playlists`; then review.
+3. shipping/04 fork release last (daemon tag after G merges).
 
 ## User decisions pending
 
